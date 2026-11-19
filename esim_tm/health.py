@@ -84,6 +84,11 @@ def evaluate_function_health(
     - DEGRADED: mandatory tools are healthy, but a non-mandatory tool with
                 weight > 0 is NOT_INSTALLED or UNHEALTHY
     - WORKING: all tools with weight > 0 (and mandatory tools) are HEALTHY
+               (NOT_TESTED tools are treated as neither failing nor healthy)
+
+    Note:
+    - Relevance-0 tools can never be mandatory.
+    - NOT_TESTED is treated as neither failing nor healthy.
 
     Args:
         function: Function name.
@@ -94,7 +99,9 @@ def evaluate_function_health(
     Returns:
         FunctionHealth dataclass.
     """
-    relevant_tools = set(mandatory_tools) | {t for t, w in weighted_tools.items() if w > 0.0}
+    # Relevance-0 tools can never be mandatory
+    effective_mandatory = [t for t in mandatory_tools if float(weighted_tools.get(t, 0.0)) > 0.0]
+    relevant_tools = {t for t, w in weighted_tools.items() if float(w) > 0.0}
 
     failing_tools: list[ToolFailure] = []
     has_mandatory_fail = False
@@ -103,8 +110,9 @@ def evaluate_function_health(
         smoke_res = smoke_results.get(tool)
         overall = smoke_res.overall if smoke_res else "NOT_INSTALLED"
 
-        if overall != "HEALTHY":
-            is_mand = tool in mandatory_tools
+        # Treat NOT_TESTED as neither failing nor healthy
+        if overall in ("UNHEALTHY", "NOT_INSTALLED"):
+            is_mand = tool in effective_mandatory
             if is_mand:
                 has_mandatory_fail = True
 
@@ -140,7 +148,7 @@ def evaluate_function_health(
     return FunctionHealth(
         function=function,
         status=status,
-        mandatory_tools=mandatory_tools,
+        mandatory_tools=effective_mandatory,
         failing_tools=failing_tools,
         l4_note=L4_HEALTH_NOTE,
     )
@@ -177,9 +185,11 @@ def evaluate_system_health(
     all_mandatory_tools: set[str] = set()
 
     for fn_name in selected_functions:
-        mand_tools = mandatory_cfg.get(fn_name, [])
-        all_mandatory_tools.update(mand_tools)
+        raw_mand = mandatory_cfg.get(fn_name, [])
         w_tools = functions_cfg.get(fn_name, {})
+        # Relevance-0 tools can never be mandatory
+        mand_tools = [t for t in raw_mand if float(w_tools.get(t, 0.0)) > 0.0]
+        all_mandatory_tools.update(mand_tools)
 
         fn_health = evaluate_function_health(
             function=fn_name,

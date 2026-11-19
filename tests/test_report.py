@@ -154,3 +154,72 @@ def test_doctor_cli_json_flow(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     assert "risk" in data
     assert "resolved_by" in data
     assert data["note"] == HISTORICAL_NOTE
+
+
+def test_report_empty_registry_message() -> None:
+    """Verify that when registry is empty, Section 1 prints 'Registry is empty. Match: UNKNOWN'."""
+    manifest = {
+        "schema_version": 1,
+        "os": "ubuntu",
+        "os_version": "22.04",
+        "arch": "x86_64",
+        "python": "3.10",
+        "esim": "2.4",
+        "tools": {"python": "3.10"},
+    }
+    fp = generate_fingerprint(manifest)
+    discovery_results = {}
+    smoke_results = {}
+    health_res = SystemHealthResult(functions={}, verifiable=False, summary_status="BROKEN")
+    tools_cfg = {}
+
+    report = build_report_data(
+        manifest=manifest,
+        fingerprint_result=fp,
+        match_result=None,
+        discovery_results=discovery_results,
+        smoke_results=smoke_results,
+        health_result=health_res,
+        risks=[],
+        tools_cfg=tools_cfg,
+    )
+
+    text = render_text(report)
+    assert "Registry is empty. Match: UNKNOWN" in text
+
+
+def test_doctor_pcb_design_exits_1_when_kicad_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Verify doctor --functions pcb_design exits with code 1 when kicad is missing."""
+    reg_path = tmp_path / "compat.json"
+    reg_path.write_text("[]", encoding="utf-8")
+
+    from esim_tm import cli
+
+    # Mock discovery to return kicad NOT_INSTALLED
+    fake_discovery = {
+        "kicad": DiscoveryResult(
+            tool="kicad",
+            status="NOT_INSTALLED",
+            path=None,
+            raw_version=None,
+            normalised_version=None,
+            source=None,
+            trace=[],
+        ),
+        "python": DiscoveryResult(
+            tool="python",
+            status="FOUND",
+            path="/usr/bin/python3",
+            raw_version="3.10.0",
+            normalised_version="3.10",
+            source="which",
+            trace=[],
+        ),
+    }
+
+    monkeypatch.setattr(cli, "discover_all_tools", lambda *args, **kwargs: fake_discovery)
+    stdout_capture = StringIO()
+    monkeypatch.setattr("sys.stdout", stdout_capture)
+
+    exit_code = cli.main(["doctor", "--registry", str(reg_path), "--functions", "pcb_design"])
+    assert exit_code == 1

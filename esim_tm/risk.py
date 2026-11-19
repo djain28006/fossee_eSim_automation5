@@ -22,7 +22,7 @@ class ToolRisk:
 
     tool: str
     risk: Optional[float]
-    level: str  # LOW, MEDIUM, HIGH, NOT_APPLICABLE
+    level: str  # LOW, MEDIUM, HIGH, NOT_APPLICABLE, NO_REFERENCE, BLOCKED
     contributing_functions: dict[str, float]
     blocked: bool
     affected_functions: list[str]
@@ -76,6 +76,7 @@ def calculate_tool_risk(
     functions_cfg: dict[str, dict[str, float]],
     settings_cfg: dict[str, Any],
     mismatch_cfg: Optional[dict[str, float]] = None,
+    has_reference: Optional[bool] = None,
 ) -> ToolRisk:
     """Calculate the functional risk score for a single tool.
 
@@ -90,14 +91,12 @@ def calculate_tool_risk(
         functions_cfg: Functions configuration mapping function names to tool weights.
         settings_cfg: Operational settings including risk thresholds.
         mismatch_cfg: Mismatch penalty scores.
+        has_reference: Whether a reference environment exists. If None, derived from reference_version.
 
     Returns:
         ToolRisk dataclass.
     """
     curr_v = str(current_version or "not-installed").strip()
-    ref_v = str(reference_version or "not-installed").strip()
-
-    mismatch = calculate_version_mismatch(curr_v, ref_v, mismatch_cfg)
 
     denominator = 0.0
     for fn in selected_functions:
@@ -119,6 +118,7 @@ def calculate_tool_risk(
         blocked = False
         affected_functions = []
 
+    # Irrelevant tool
     if denominator <= 0.0:
         return ToolRisk(
             tool=tool,
@@ -126,6 +126,43 @@ def calculate_tool_risk(
             level="NOT_APPLICABLE",
             contributing_functions={},
             blocked=blocked,
+            affected_functions=affected_functions,
+        )
+
+    # Determine reference existence
+    ref_exists = has_reference if has_reference is not None else (reference_version is not None)
+
+    # If no reference environment exists
+    if not ref_exists:
+        if blocked:
+            return ToolRisk(
+                tool=tool,
+                risk=None,
+                level="BLOCKED",
+                contributing_functions={},
+                blocked=True,
+                affected_functions=affected_functions,
+            )
+        return ToolRisk(
+            tool=tool,
+            risk=None,
+            level="NO_REFERENCE",
+            contributing_functions={},
+            blocked=False,
+            affected_functions=[],
+        )
+
+    # Reference exists: check if blocked
+    ref_v = str(reference_version or "not-installed").strip()
+    mismatch = calculate_version_mismatch(curr_v, ref_v, mismatch_cfg)
+
+    if blocked:
+        return ToolRisk(
+            tool=tool,
+            risk=round(mismatch, 4),
+            level="BLOCKED",
+            contributing_functions={},
+            blocked=True,
             affected_functions=affected_functions,
         )
 
@@ -191,6 +228,7 @@ def assess_environment_risks(
         if fn in functions_cfg:
             all_tools.update(functions_cfg[fn].keys())
 
+    has_ref = reference_manifest is not None
     mismatch_cfg = matching_cfg.get("mismatch", {})
 
     risks: list[ToolRisk] = []
@@ -205,6 +243,7 @@ def assess_environment_risks(
             functions_cfg=functions_cfg,
             settings_cfg=settings_cfg,
             mismatch_cfg=mismatch_cfg,
+            has_reference=has_ref,
         )
         risks.append(risk_result)
 

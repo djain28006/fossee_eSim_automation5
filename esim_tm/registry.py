@@ -92,37 +92,93 @@ def save_registry(entries: list[dict[str, Any]], path: Optional[Path | str] = No
 
 
 def _validate_test_summary(test_summary: dict[str, Any]) -> None:
-    """Verify test summary is non-empty and contains no failed test levels.
+    """Verify test summary is non-empty and all mandatory tools passed L1-L3.
+
+    Rules:
+    - Must be non-empty dict.
+    - Only mandatory tools for the selected functions must have L1-L3 PASS.
+    - Tools that are not mandatory, not relevant, or NOT_INSTALLED are stored
+      as informational and must NOT cause a refusal.
+    - test_summary must record: selected_functions, mandatory_tools, per-tool
+      level results, and L4 = SKIPPED.
+    - Refuse when the summary is empty.
+    - Refuse when any mandatory tool has FAIL or is missing from the summary.
 
     Args:
         test_summary: Test summary dictionary to validate.
 
     Raises:
-        ValueError: If test_summary is empty or indicates test failure.
+        ValueError: If validation fails.
     """
     if not test_summary or not isinstance(test_summary, dict):
         raise ValueError("test_summary cannot be empty")
 
-    def check_node(path: str, val: Any) -> None:
-        if isinstance(val, dict):
-            for k, sub_val in val.items():
-                check_node(f"{path}.{k}", sub_val)
-            return
+    selected_fns = test_summary.get("selected_functions")
+    mandatory_tools = test_summary.get("mandatory_tools")
 
-        if val is False:
-            raise ValueError(f"Test failure detected at {path}: value is False")
+    if selected_fns and mandatory_tools is None:
+        try:
+            from esim_tm.config import load_mandatory_config
+            mand_cfg = load_mandatory_config()
+            mand_set: set[str] = set()
+            for fn in selected_fns:
+                mand_set.update(mand_cfg.get(fn, []))
+            mandatory_tools = sorted(mand_set)
+            test_summary["mandatory_tools"] = mandatory_tools
+        except Exception:
+            mandatory_tools = []
 
-        if isinstance(val, str) and val.lower() in ("failed", "failure", "fail", "error"):
-            raise ValueError(f"Test failure detected at {path}: status {val!r}")
+    # If neither is provided, check if old-style test_summary has explicit failures
+    if mandatory_tools is None and not selected_fns:
+        def check_node(path: str, val: Any) -> None:
+            if isinstance(val, dict):
+                for k, sub_val in val.items():
+                    check_node(f"{path}.{k}", sub_val)
+                return
 
-        last_key = path.split(".")[-1].lower()
-        if last_key in ("failed", "failures", "errors") and isinstance(val, (int, float)) and val > 0:
-            raise ValueError(f"Test failures detected at {path}: count is {val}")
+            if val is False:
+                raise ValueError(f"Test failure detected at {path}: value is False")
 
-        if last_key == "status" and str(val).lower() not in ("passed", "pass", "success", "ok", "verified"):
-            raise ValueError(f"Test status at {path} is not successful: {val!r}")
+            if isinstance(val, str) and val.lower() in ("failed", "failure", "fail", "error"):
+                raise ValueError(f"Test failure detected at {path}: status {val!r}")
 
-    check_node("test_summary", test_summary)
+            last_key = path.split(".")[-1].lower()
+            if last_key in ("failed", "failures", "errors") and isinstance(val, (int, float)) and val > 0:
+                raise ValueError(f"Test failures detected at {path}: count is {val}")
+
+            if last_key == "status" and str(val).lower() not in ("passed", "pass", "success", "ok", "verified"):
+                raise ValueError(f"Test status at {path} is not successful: {val!r}")
+
+        check_node("test_summary", test_summary)
+        return
+
+    # Enforce mandatory tools check
+    tools_dict = test_summary.get("tools", {})
+    if not tools_dict and any(t in test_summary for t in (mandatory_tools or [])):
+        tools_dict = test_summary
+
+    for tool in (mandatory_tools or []):
+        if tool not in tools_dict:
+            raise ValueError(f"Mandatory tool '{tool}' is missing from test_summary")
+
+        t_res = tools_dict[tool]
+        levels = t_res.get("levels", t_res) if isinstance(t_res, dict) else {}
+        overall = t_res.get("overall") if isinstance(t_res, dict) else None
+
+        if overall in ("UNHEALTHY", "NOT_INSTALLED"):
+            raise ValueError(f"Mandatory tool '{tool}' failed verification: overall is {overall}")
+
+        for lvl_name in ("L1", "L2", "L3"):
+            lvl_stat = levels.get(lvl_name)
+            if lvl_stat and str(lvl_stat).upper() in ("FAIL", "FAILED", "ERROR"):
+                raise ValueError(f"Mandatory tool '{tool}' failed verification: {lvl_name} is {lvl_stat}")
+
+            if lvl_stat and str(lvl_stat).upper() not in ("PASS", "PASSED", "HEALTHY", "OK"):
+                raise ValueError(f"Mandatory tool '{tool}' level {lvl_name} is not PASS: {lvl_stat}")
+
+    # Ensure L4 is recorded as SKIPPED
+    if "l4_status" not in test_summary:
+        test_summary["l4_status"] = "SKIPPED"
 
 
 def lookup(

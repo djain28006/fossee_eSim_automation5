@@ -112,3 +112,36 @@ def test_verifiable_flag_requires_all_selected_mandatory_healthy() -> None:
         functions_cfg=functions_cfg,
     )
     assert res_both.verifiable is False
+
+
+def test_not_tested_is_neither_failing_nor_healthy() -> None:
+    """Verify NOT_TESTED tools are treated as neither failing nor healthy."""
+    mandatory = ["ngspice", "python"]
+    weighted = {"ngspice": 0.5, "python": 0.5, "ghdl": 0.0}
+
+    smoke_results = {
+        "ngspice": make_smoke_result("ngspice", "HEALTHY"),
+        "python": make_smoke_result("python", "HEALTHY"),
+        "ghdl": make_smoke_result("ghdl", "NOT_TESTED"),
+    }
+
+    h = evaluate_function_health("analog_sim", mandatory, weighted, smoke_results)
+    assert h.status == "WORKING"
+    assert len(h.failing_tools) == 0
+
+
+def test_relevance_zero_tool_cannot_be_mandatory() -> None:
+    """Verify a tool with 0 weight in a function cannot be considered mandatory."""
+    # Suppose config erroneously listed ghdl as mandatory for pcb_design where weight is 0.0
+    mandatory = ["kicad", "ghdl"]
+    weighted = {"kicad": 1.0, "ghdl": 0.0}
+
+    smoke_results = {
+        "kicad": make_smoke_result("kicad", "HEALTHY"),
+        "ghdl": make_smoke_result("ghdl", "NOT_INSTALLED"),
+    }
+
+    h = evaluate_function_health("pcb_design", mandatory, weighted, smoke_results)
+    # ghdl cannot be mandatory because its weight is 0.0, and since it is weight 0, it is not relevant
+    assert h.status == "WORKING"
+    assert "ghdl" not in h.mandatory_tools

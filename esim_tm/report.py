@@ -126,6 +126,35 @@ def build_report_data(
     }
 
 
+def format_dynamic_table(headers: list[str], rows: list[list[str]], indent: str = "") -> list[str]:
+    """Format a table with dynamically calculated column widths."""
+    if not rows:
+        header_line = indent + "  ".join(headers)
+        return [header_line, indent + "-" * max(80, len(header_line))]
+
+    col_widths = [len(h) for h in headers]
+    for row in rows:
+        for idx, cell in enumerate(row):
+            if idx < len(col_widths):
+                col_widths[idx] = max(col_widths[idx], len(str(cell)))
+
+    header_line = indent + "  ".join(f"{h:<{col_widths[i]}}" for i, h in enumerate(headers))
+    sep_width = max(80, sum(col_widths) + 2 * (len(headers) - 1))
+    sep_line = indent + "-" * sep_width
+
+    lines = [header_line, sep_line]
+    for row in rows:
+        row_cells = []
+        for i, cell in enumerate(row):
+            cell_str = str(cell)
+            if i < len(col_widths) - 1:
+                row_cells.append(f"{cell_str:<{col_widths[i]}}")
+            else:
+                row_cells.append(cell_str)
+        lines.append(indent + "  ".join(row_cells))
+    return lines
+
+
 def render_text(report: dict[str, Any]) -> str:
     """Render report as a clean human-readable console string."""
     header = report["header"]
@@ -140,31 +169,33 @@ def render_text(report: dict[str, Any]) -> str:
     ]
 
     reg = report.get("registry")
-    if reg:
+    if reg and reg.get("status"):
         ref_id = reg.get("entry", {}).get("short_id", "-") if reg.get("entry") else "-"
         lines.append(f"Status:   {reg['status']} (distance: {reg['distance']:.4f})")
         lines.append(f"Closest:  {ref_id}")
         diff_list = reg.get("diff", [])
         if diff_list:
             lines.append("Diff:")
-            lines.append(
-                f"  {'FIELD':<14} {'CURRENT':<14} {'KNOWN_GOOD':<14} {'MISMATCH':<10} {'WEIGHT':<8} {'IGNORED'}"
-            )
-            for d in diff_list:
-                ign = "yes" if d["ignored"] else "no"
-                lines.append(
-                    f"  {d['field']:<14} {str(d['current']):<14} {str(d['known_good']):<14} "
-                    f"{d['mismatch']:<10.2f} {d['weight']:<8.4f} {ign}"
-                )
+            diff_headers = ["FIELD", "CURRENT", "KNOWN_GOOD", "MISMATCH", "WEIGHT", "IGNORED"]
+            diff_rows = [
+                [
+                    str(d["field"]),
+                    str(d["current"]),
+                    str(d["known_good"]),
+                    f"{d['mismatch']:.2f}",
+                    f"{d['weight']:.4f}",
+                    "yes" if d["ignored"] else "no",
+                ]
+                for d in diff_list
+            ]
+            lines.extend(format_dynamic_table(diff_headers, diff_rows, indent="  "))
     else:
-        lines.append("No registry available.")
+        lines.append("Registry is empty. Match: UNKNOWN")
 
     lines.append("")
     lines.append("--- [2] SMOKE TESTS (L1-L4) ---")
-    lines.append(
-        f"{'TOOL':<12} {'L1':<6} {'L2':<6} {'L3':<6} {'L4':<9} {'OVERALL':<14} {'REASON'}"
-    )
-    lines.append("-" * 80)
+    smoke_headers = ["TOOL", "L1", "L2", "L3", "L4", "OVERALL", "REASON"]
+    smoke_rows = []
     for tool_name, smoke in report.get("smoke_tests", {}).items():
         lvl_map = {lvl["level"]: lvl["status"] for lvl in smoke.get("levels", [])}
         l1 = lvl_map.get("L1", "-")
@@ -178,34 +209,36 @@ def render_text(report: dict[str, Any]) -> str:
             if lvl["status"] in ("FAIL", "SKIPPED") and lvl["reason"]:
                 reason = lvl["reason"]
                 break
-        lines.append(f"{tool_name:<12} {l1:<6} {l2:<6} {l3:<6} {l4:<9} {overall:<14} {reason}")
+        smoke_rows.append([tool_name, l1, l2, l3, l4, overall, reason])
+    lines.extend(format_dynamic_table(smoke_headers, smoke_rows))
 
     lines.append("")
     lines.append("--- [3] FUNCTION HEALTH ---")
-    lines.append(f"{'FUNCTION':<22} {'STATUS':<12} {'FAILING TOOLS'}")
-    lines.append("-" * 80)
+    fn_headers = ["FUNCTION", "STATUS", "FAILING TOOLS"]
+    fn_rows = []
     for fn_name, fn_data in report.get("health", {}).get("functions", {}).items():
         failing = ", ".join(f["tool"] for f in fn_data.get("failing_tools", [])) or "-"
-        lines.append(f"{fn_name:<22} {fn_data['status']:<12} {failing}")
+        fn_rows.append([fn_name, fn_data["status"], failing])
+    lines.extend(format_dynamic_table(fn_headers, fn_rows))
 
     lines.append("")
     lines.append("--- [4] RISK ENGINE ---")
-    lines.append(
-        f"{'TOOL':<12} {'RISK':<8} {'LEVEL':<16} {'BLOCKED':<10} {'AFFECTED FUNCTIONS'}"
-    )
-    lines.append("-" * 80)
+    risk_headers = ["TOOL", "RISK", "LEVEL", "BLOCKED", "AFFECTED FUNCTIONS"]
+    risk_rows = []
     for r in report.get("risk", []):
         risk_str = f"{r['risk']:.2f}" if r["risk"] is not None else "-"
         blocked_str = "YES" if r["blocked"] else "no"
         aff = ", ".join(r["affected_functions"]) or "-"
-        lines.append(f"{r['tool']:<12} {risk_str:<8} {r['level']:<16} {blocked_str:<10} {aff}")
+        risk_rows.append([r["tool"], risk_str, r["level"], blocked_str, aff])
+    lines.extend(format_dynamic_table(risk_headers, risk_rows))
 
     lines.append("")
     lines.append("--- [5] RESOLVED BY ---")
-    lines.append(f"{'TOOL':<12} {'STATUS':<16} {'RESOLVED BY (SOURCE)':<24} {'PATH'}")
-    lines.append("-" * 80)
+    res_headers = ["TOOL", "STATUS", "RESOLVED BY (SOURCE)", "PATH"]
+    res_rows = []
     for res in report.get("resolved_by", []):
-        lines.append(f"{res['tool']:<12} {res['status']:<16} {res['source']:<24} {res['path']}")
+        res_rows.append([res["tool"], res["status"], res["source"], res["path"]])
+    lines.extend(format_dynamic_table(res_headers, res_rows))
 
     lines.append("")
     lines.append("--- [6] PROBLEMS & SUGGESTED ACTIONS ---")

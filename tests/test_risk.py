@@ -83,9 +83,52 @@ def test_missing_tool_sets_blocked_and_affected_functions() -> None:
     )
 
     assert risk_kicad.risk == 1.0
-    assert risk_kicad.level == "HIGH"
+    assert risk_kicad.level == "BLOCKED"
     assert risk_kicad.blocked is True
     assert set(risk_kicad.affected_functions) == {"pcb_design", "analog_simulation"}
+
+
+def test_no_reference_environment_gives_no_reference_or_blocked() -> None:
+    """Verify that when reference_manifest is None, relevant installed tools get NO_REFERENCE,
+
+    blocked tools get BLOCKED, and irrelevant tools get NOT_APPLICABLE.
+    """
+    functions_cfg = load_functions()
+    settings_cfg = load_settings()
+    selected_functions = ["pcb_design"]
+
+    # Manifest with python installed, kicad missing, verilator irrelevant
+    manifest = {
+        "tools": {
+            "python": "3.10",
+            "kicad": "not-installed",
+            "verilator": "not-installed",
+        }
+    }
+
+    risks = assess_environment_risks(
+        current_manifest=manifest,
+        reference_manifest=None,
+        selected_functions=selected_functions,
+        functions_cfg=functions_cfg,
+        settings_cfg=settings_cfg,
+    )
+    risk_map = {r.tool: r for r in risks}
+
+    # Python is relevant to pcb_design (weight 0.1), installed -> NO_REFERENCE and risk is None
+    assert risk_map["python"].level == "NO_REFERENCE"
+    assert risk_map["python"].risk is None
+    assert risk_map["python"].blocked is False
+
+    # KiCad is relevant to pcb_design (weight 0.9), not installed -> BLOCKED and risk is None
+    assert risk_map["kicad"].level == "BLOCKED"
+    assert risk_map["kicad"].risk is None
+    assert risk_map["kicad"].blocked is True
+
+    # Verilator is irrelevant to pcb_design (weight 0.0) -> NOT_APPLICABLE
+    assert risk_map["verilator"].level == "NOT_APPLICABLE"
+    assert risk_map["verilator"].risk is None
+    assert risk_map["verilator"].blocked is False
 
 
 def test_assess_environment_risks_full() -> None:

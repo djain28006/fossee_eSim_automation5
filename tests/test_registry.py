@@ -121,3 +121,65 @@ def test_load_empty_or_missing_registry(tmp_path: Path) -> None:
     empty_file = tmp_path / "empty.json"
     empty_file.write_text("   \n", encoding="utf-8")
     assert load_registry(empty_file) == []
+
+
+def test_analog_simulation_kicad_not_installed_is_accepted(tmp_path: Path) -> None:
+    """(a) analog_simulation with kicad NOT_INSTALLED is ACCEPTED."""
+    reg_path = tmp_path / "compat.json"
+    manifest = get_sample_manifest()
+
+    summary = {
+        "status": "verified",
+        "selected_functions": ["analog_simulation"],
+        "mandatory_tools": ["ngspice", "python"],
+        "l4_status": "SKIPPED",
+        "tools": {
+            "ngspice": {"overall": "HEALTHY", "levels": {"L1": "PASS", "L2": "PASS", "L3": "PASS", "L4": "SKIPPED"}},
+            "python": {"overall": "HEALTHY", "levels": {"L1": "PASS", "L2": "PASS", "L3": "PASS", "L4": "SKIPPED"}},
+            "kicad": {"overall": "NOT_INSTALLED", "levels": {"L1": "FAIL", "L2": "SKIPPED", "L3": "SKIPPED", "L4": "SKIPPED"}},
+        },
+    }
+
+    entry = add_verified(manifest=manifest, test_summary=summary, path=reg_path)
+    assert entry["status"] == "verified"
+    assert "tools" in entry["test_summary"]
+    assert entry["test_summary"]["tools"]["kicad"]["overall"] == "NOT_INSTALLED"
+
+
+def test_analog_simulation_ngspice_l3_fail_is_refused(tmp_path: Path) -> None:
+    """(b) analog_simulation with ngspice L3 FAIL is REFUSED."""
+    reg_path = tmp_path / "compat.json"
+    manifest = get_sample_manifest()
+
+    summary = {
+        "status": "verified",
+        "selected_functions": ["analog_simulation"],
+        "mandatory_tools": ["ngspice", "python"],
+        "l4_status": "SKIPPED",
+        "tools": {
+            "ngspice": {"overall": "UNHEALTHY", "levels": {"L1": "PASS", "L2": "PASS", "L3": "FAIL", "L4": "SKIPPED"}},
+            "python": {"overall": "HEALTHY", "levels": {"L1": "PASS", "L2": "PASS", "L3": "PASS", "L4": "SKIPPED"}},
+        },
+    }
+
+    with pytest.raises(ValueError, match="Mandatory tool 'ngspice' failed verification"):
+        add_verified(manifest=manifest, test_summary=summary, path=reg_path)
+
+
+def test_pcb_design_kicad_missing_is_refused(tmp_path: Path) -> None:
+    """(c) pcb_design with kicad missing is REFUSED."""
+    reg_path = tmp_path / "compat.json"
+    manifest = get_sample_manifest()
+
+    summary = {
+        "status": "verified",
+        "selected_functions": ["pcb_design"],
+        "mandatory_tools": ["kicad"],
+        "l4_status": "SKIPPED",
+        "tools": {
+            "python": {"overall": "HEALTHY", "levels": {"L1": "PASS", "L2": "PASS", "L3": "PASS", "L4": "SKIPPED"}},
+        },
+    }
+
+    with pytest.raises(ValueError, match="Mandatory tool 'kicad' is missing from test_summary"):
+        add_verified(manifest=manifest, test_summary=summary, path=reg_path)

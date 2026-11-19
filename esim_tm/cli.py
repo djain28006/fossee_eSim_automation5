@@ -15,6 +15,7 @@ from esim_tm.config import (
     load_tools,
     load_user_override,
 )
+from esim_tm.db import get_default_db_path, list_history
 from esim_tm.discovery import DiscoveryResult, discover_all_tools
 from esim_tm.fingerprint import generate_fingerprint
 from esim_tm.functions import resolve_selected_functions
@@ -26,6 +27,8 @@ from esim_tm.report import build_report_data, render_json, render_text
 from esim_tm.risk import ToolRisk, assess_environment_risks
 from esim_tm.smoke.runner import run_all_smoke_tests
 from esim_tm.trace import Trace
+from esim_tm.transaction import TransactionManager
+from esim_tm.updates import check_updates, render_update_box
 
 logger = logging.getLogger("esim_tm")
 
@@ -436,9 +439,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             )
             return 1
 
+        all_mand: set[str] = set()
+        for fn in selected:
+            all_mand.update(mandatory_cfg.get(fn, []))
+
         test_summary = {
             "status": "verified",
             "selected_functions": selected,
+            "mandatory_tools": sorted(all_mand),
             "l4_status": "SKIPPED",
             "tools": {
                 t: {
@@ -461,6 +469,164 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     # Exit code: 0 if no selected function is BROKEN, else 1
     any_broken = any(fn_h.status == "BROKEN" for fn_h in health_result.functions.values())
     return 1 if any_broken else 0
+
+
+def cmd_check_updates(args: argparse.Namespace) -> int:
+    """Handle 'check-updates' command."""
+    res = check_updates(
+        selected_functions=args.functions,
+        force=args.force,
+        registry_path=args.registry,
+        config_dir=args.config_dir,
+        override_path=args.override,
+    )
+    if args.json:
+        sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
+        return 0
+
+    if res.throttled:
+        sys.stdout.write(f"{res.message}\n")
+        return 0
+
+    if not res.updates:
+        sys.stdout.write("No updates available. All tools are up to date.\n")
+        return 0
+
+    for u in res.updates:
+        sys.stdout.write(render_update_box(u) + "\n\n")
+    return 0
+
+
+def cmd_install(args: argparse.Namespace) -> int:
+    """Handle 'install' command."""
+    mgr = TransactionManager(
+        config_dir=args.config_dir,
+        override_path=args.override,
+        registry_path=args.registry,
+    )
+    res = mgr.install_or_update(
+        tool=args.tool,
+        target_version=args.version,
+        action_name="install",
+        selected_functions=args.functions,
+        dry_run=args.dry_run,
+        yes=args.yes,
+        simulate_failure=args.simulate_failure,
+    )
+    if args.json:
+        sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
+    else:
+        sys.stdout.write(f"{res.message}\n")
+    return 0 if res.success else 1
+
+
+def cmd_update(args: argparse.Namespace) -> int:
+    """Handle 'update' command."""
+    mgr = TransactionManager(
+        config_dir=args.config_dir,
+        override_path=args.override,
+        registry_path=args.registry,
+    )
+    if getattr(args, "all", False):
+        check_res = check_updates(
+            force=True,
+            selected_functions=args.functions,
+            registry_path=args.registry,
+            config_dir=args.config_dir,
+            override_path=args.override,
+        )
+        if not check_res.updates:
+            if args.json:
+                sys.stdout.write(json.dumps({"message": "No updates available to apply", "updates": []}) + "\n")
+            else:
+                sys.stdout.write("No updates available to apply.\n")
+            return 0
+
+        all_ok = True
+        results = []
+        for u in check_res.updates:
+            res = mgr.install_or_update(
+                tool=u.tool,
+                target_version=u.candidate_version,
+                action_name="update",
+                selected_functions=args.functions,
+                dry_run=args.dry_run,
+                yes=args.yes,
+                simulate_failure=args.simulate_failure,
+            )
+            results.append(res.to_dict())
+            if not res.success:
+                all_ok = False
+                if not args.json:
+                    sys.stdout.write(f"Failed to update {u.tool}: {res.message}\n")
+                break
+            else:
+                if not args.json:
+                    sys.stdout.write(f"Updated {u.tool}: {res.message}\n")
+
+        if args.json:
+            sys.stdout.write(json.dumps(results, indent=2) + "\n")
+        return 0 if all_ok else 1
+    else:
+        if not args.tool:
+            sys.stderr.write("Error: tool name or --all must be specified for update.\n")
+            return 1
+        res = mgr.install_or_update(
+            tool=args.tool,
+            action_name="update",
+            selected_functions=args.functions,
+            dry_run=args.dry_run,
+            yes=args.yes,
+            simulate_failure=args.simulate_failure,
+        )
+        if args.json:
+            sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
+        else:
+            sys.stdout.write(f"{res.message}\n")
+        return 0 if res.success else 1
+
+
+def cmd_history(args: argparse.Namespace) -> int:
+    """Handle 'history' command."""
+    records = list_history(limit=args.limit)
+    if args.json:
+        sys.stdout.write(json.dumps(records, indent=2) + "\n")
+        return 0
+
+    if not records:
+        sys.stdout.write("No history records found.\n")
+        return 0
+
+    lines = [
+        "=" * 80,
+        f"{'ID':<6} {'SHORT ID':<12} {'CREATED AT':<28} {'LABEL':<12} {'READABLE ID'}",
+        "-" * 80,
+    ]
+    for r in records:
+        lbl = r.get("label") or "-"
+        lines.append(f"{r['id']:<6} {r['short_id']:<12} {r['created_at']:<28} {lbl:<12} {r['readable_id']}")
+    lines.append("=" * 80)
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 0
+
+
+def cmd_rollback(args: argparse.Namespace) -> int:
+    """Handle 'rollback' command."""
+    mgr = TransactionManager(
+        config_dir=args.config_dir,
+        override_path=args.override,
+        registry_path=args.registry,
+    )
+    res = mgr.rollback_to_environment(
+        target_env_id=args.to_env,
+        dry_run=args.dry_run,
+        yes=args.yes,
+    )
+    if args.json:
+        sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
+    else:
+        sys.stdout.write(f"{res.message}\n")
+    return 0 if res.success else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -563,6 +729,73 @@ def build_parser() -> argparse.ArgumentParser:
         help="File path to record execution trace log",
     )
 
+    # check-updates subcommand
+    parser_updates = subparsers.add_parser(
+        "check-updates",
+        parents=[common],
+        help="Check for external tool updates with pre-flight compatibility evaluation",
+    )
+    parser_updates.add_argument(
+        "--force",
+        action="store_true",
+        help="Bypass throttling and previously-failed update blocks",
+    )
+
+    # install subcommand
+    parser_install = subparsers.add_parser(
+        "install",
+        parents=[common],
+        help="Install or pin an external EDA tool with snapshot and verification safety",
+    )
+    parser_install.add_argument("tool", help="Name of tool to install")
+    parser_install.add_argument("--version", type=str, default=None, help="Target package version")
+    parser_install.add_argument("--dry-run", action="store_true", help="Print planned commands without modifying system")
+    parser_install.add_argument("--yes", "-y", action="store_true", help="Confirm execution without interactive prompt")
+    parser_install.add_argument(
+        "--simulate-failure",
+        action="store_true",
+        help="For demo and testing only: simulate verification failure to trigger automatic rollback",
+    )
+
+    # update subcommand
+    parser_update = subparsers.add_parser(
+        "update",
+        parents=[common],
+        help="Update tool to candidate version or update all tools with available upgrades",
+    )
+    parser_update.add_argument("tool", nargs="?", default=None, help="Tool to update (omit if using --all)")
+    parser_update.add_argument("--all", action="store_true", help="Update all tools with candidate versions")
+    parser_update.add_argument("--dry-run", action="store_true", help="Print planned commands without modifying system")
+    parser_update.add_argument("--yes", "-y", action="store_true", help="Confirm execution without interactive prompt")
+    parser_update.add_argument(
+        "--simulate-failure",
+        action="store_true",
+        help="For demo and testing only: simulate verification failure to trigger automatic rollback",
+    )
+
+    # history subcommand
+    parser_history = subparsers.add_parser(
+        "history",
+        parents=[common],
+        help="List historical environments and operational audit actions",
+    )
+    parser_history.add_argument("--limit", type=int, default=None, help="Maximum number of historical records to show")
+
+    # rollback subcommand
+    parser_rollback = subparsers.add_parser(
+        "rollback",
+        parents=[common],
+        help="Rollback system to designated environment or most recent known good state",
+    )
+    parser_rollback.add_argument(
+        "--to",
+        dest="to_env",
+        default=None,
+        help="Designated environment ID or short hash to restore (default: last known good)",
+    )
+    parser_rollback.add_argument("--dry-run", action="store_true", help="Print planned commands without modifying system")
+    parser_rollback.add_argument("--yes", "-y", action="store_true", help="Confirm execution without interactive prompt")
+
     return parser
 
 
@@ -589,6 +822,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_risk(args)
         if args.command == "doctor":
             return cmd_doctor(args)
+        if args.command == "check-updates":
+            return cmd_check_updates(args)
+        if args.command == "install":
+            return cmd_install(args)
+        if args.command == "update":
+            return cmd_update(args)
+        if args.command == "history":
+            return cmd_history(args)
+        if args.command == "rollback":
+            return cmd_rollback(args)
         parser.print_help()
         return 1
     except Exception as exc:

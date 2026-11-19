@@ -134,3 +134,7 @@ def compare(ver1: Optional[str], ver2: Optional[str]) -> int:
         if s1 > s2:
             return 1
         return 0
+
+
+# Alias for backward compatibility / explicit naming
+normalise_version = normalise

@@ -1,5 +1,16 @@
 """esim-tm: Automated Tool Manager for eSim."""
 
+from esim_tm.adapters import CommandResult, PackageAdapter, select_adapter
+from esim_tm.db import (
+    get_environment,
+    get_last_good,
+    has_failed_fingerprint,
+    list_history,
+    record_action,
+    record_environment,
+    record_install,
+    record_tests,
+)
 from esim_tm.discovery import DiscoveryResult, discover_all_tools, discover_tool
 from esim_tm.fingerprint import FingerprintResult, generate_fingerprint
 from esim_tm.functions import relevance, resolve_selected_functions, usage
@@ -12,9 +23,11 @@ from esim_tm.risk import ToolRisk, assess_environment_risks, calculate_tool_risk
 from esim_tm.smoke.base import LevelResult, ToolSmokeResult, run_tool_smoke_test
 from esim_tm.smoke.runner import run_all_smoke_tests
 from esim_tm.trace import Trace, TraceRecord
+from esim_tm.transaction import TransactionManager, TransactionResult, TransactionState
+from esim_tm.updates import CheckUpdatesResult, UpdateItem, check_updates
 from esim_tm.versions import compare, normalise
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "DiffItem",

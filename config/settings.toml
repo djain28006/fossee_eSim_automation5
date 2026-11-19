@@ -7,6 +7,10 @@ smoke_parallel_workers = 4
 smoke_test_timeout_seconds = 20
 log_file = "logs/esim-tm.log"
 
+history_db = "data/history.db"
+package_cache_dir = "data/cache"
+update_check_interval_hours = 24
+
 discovery_search_dirs = [
     "/usr/bin",
     "/usr/local/bin",

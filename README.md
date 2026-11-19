@@ -19,8 +19,13 @@ The tool inspects eSim external EDA tools (Ngspice, KiCad, GHDL, Verilator, Pyth
 | **Trace Logger** (`trace.py`) | **Implemented** | Thread-safe in-memory execution trace and file logger recording step, tool, outcome, reason, and duration |
 | **Function Health Assessment** (`health.py`) | **Implemented** | Per-function health evaluation (`WORKING`, `DEGRADED`, `BROKEN`) based on mandatory and optional tool status; determines verification eligibility |
 | **Diagnostic Reporting & Doctor** (`report.py`, `cli.py`) | **Implemented** | Unified `doctor` command producing clear terminal or JSON reports with actionable problem resolution steps and optional verification saving |
-| **SQLite History & Rollback** | **Planned** | Environment state tracking, transition audit logs, and restoration mechanics |
-| **Adapters & HTML UI** | **Planned** | Tool integration adapters and web dashboard |
+| **History SQLite Database** (`db.py`) | **Implemented** | Parameterized relational history storing environments, multi-level test results, package installs, operational audit actions, and failed fingerprint queries |
+| **APT Adapter** (`adapters/apt.py`) | **Implemented** | Real Debian/Ubuntu package adapter (dpkg-query, apt-cache policy, root-less package downloading, hold, and dpkg install) |
+| **Choco & Brew Adapters** (`adapters/`) | **Partial** | Command builders and dry-run execution only (real package execution is prototype-stubbed) |
+| **Pre-Flight & Check-Updates** (`updates.py`) | **Implemented** | Update detection, pre-flight compatibility evaluation (VERIFIED_COMPATIBLE vs NOT_YET_VERIFIED vs PREVIOUSLY_FAILED_HERE), function impact sorting, and check throttling |
+| **Transaction State Machine** (`transaction.py`) | **Implemented** | `IDLE -> SNAPSHOT -> PREFLIGHT -> APPLY -> VERIFY -> COMMIT or ROLLBACK` lifecycle with mandatory user confirmation and dry-run planning |
+| **Rollback Restoration** (`transaction.py`) | **Partial** | Best-effort multi-stage rollback (cache file -> repository -> remove). Strictly validates post-rollback fingerprint against snapshot, honestly reporting `ROLLBACK_INCOMPLETE` if diffs remain |
+| **HTML Watch-Face UI & Community Registry** | **Planned** | Real-time web visualization and community verification exchange |
 
 ## Requirements
 
@@ -106,6 +111,49 @@ python -m esim_tm doctor --log-file logs/esim-tm.log
 
 # If all smoke tests pass and all selected functions are WORKING, save environment as verified:
 python -m esim_tm doctor --save-verified --verified-by maintainer
+```
+
+### Checking Updates & Pre-Flight Compatibility
+
+Check for external tool updates with pre-flight compatibility evaluation and impact sorting:
+
+```bash
+# Check available updates (throttled every 24 hours)
+python -m esim_tm check-updates
+
+# Force immediate check bypassing throttle and previous failure locks
+python -m esim_tm check-updates --force
+
+# JSON output format
+python -m esim_tm check-updates --json
+```
+
+### Tool Installation, Updates & Rollback
+
+Perform safe transactional operations with automatic pre-mutation snapshotting, verification, and rollback safety:
+
+```bash
+# Dry-run planning (prints commands without system mutations)
+python -m esim_tm install ngspice --version 42 --dry-run
+python -m esim_tm update ngspice --dry-run
+python -m esim_tm update --all --dry-run
+
+# Interactive install (prompts confirmation)
+python -m esim_tm install ngspice --version 42
+
+# Non-interactive install (auto-confirmed)
+python -m esim_tm install ngspice --version 42 --yes
+
+# Demo / testing: simulate verification failure to trigger automatic rollback
+python -m esim_tm install ngspice --version 42 --simulate-failure --yes
+
+# Rollback to designated environment or latest known good state
+python -m esim_tm rollback --dry-run
+python -m esim_tm rollback --to 1 --yes
+
+# View audit history of environments and transactions
+python -m esim_tm history
+python -m esim_tm history --limit 5 --json
 ```
 
 ## Running Tests

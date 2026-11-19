@@ -128,10 +128,9 @@ def run_tool_smoke_test(
     if not is_relevant:
         if discovery_result.status == "FOUND":
             l1 = LevelResult("L1", "PASS", f"Discovered at {discovery_result.path}")
-            overall = "HEALTHY"
         else:
             l1 = LevelResult("L1", "FAIL", f"Tool status: {discovery_result.status}")
-            overall = "NOT_INSTALLED" if discovery_result.status == "NOT_INSTALLED" else "UNHEALTHY"
+        overall = "NOT_TESTED"
 
         levels.append(l1)
         if trace is not None:

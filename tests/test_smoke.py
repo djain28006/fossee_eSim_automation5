@@ -88,6 +88,7 @@ def test_irrelevant_tools_get_l1_only_with_not_relevant_reason() -> None:
         trace=[],
     )
     res = run_tool_smoke_test("ghdl", disc, is_relevant=False)
+    assert res.overall == "NOT_TESTED"
     assert res.levels[0].level == "L1"
     assert res.levels[0].status == "PASS"
 
