@@ -126,8 +126,7 @@ pytest -v
 
 **Current Test Results:**
 - **Collected**: 109 test items
-- **Passed**: 108 passed
-- **Skipped**: 1 skipped (`test_real_ngspice_execution_if_present` skips when Ngspice is not found on `$PATH`)
+- **Passed**: 109 passed
 - **Failed**: 0 failed
 
 Tests execute in isolated temporary directories (`tmp_path`) to prevent modification of production data files.
