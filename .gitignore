@@ -1,0 +1,16 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database and logs
+*.db
+*.log
+
+# Pytest and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# User overrides
+esim-tm.toml

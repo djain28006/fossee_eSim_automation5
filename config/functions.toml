@@ -1,0 +1,21 @@
+# Expert-judgement placeholders. These weights reflect initial estimates
+# and must be validated against actual eSim workflows and test criteria.
+# Weights per function must sum to 1.0.
+
+[analog_simulation]
+ngspice = 0.5
+kicad = 0.3
+python = 0.2
+
+[digital_simulation]
+ghdl = 0.4
+ngspice = 0.3
+python = 0.3
+
+[schematic_capture]
+kicad = 0.7
+python = 0.3
+
+[pcb_design]
+kicad = 0.9
+python = 0.1

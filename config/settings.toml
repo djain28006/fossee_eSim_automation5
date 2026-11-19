@@ -1,0 +1,16 @@
+# Core operational settings for esim-tm
+
+fingerprint_granularity = "minor"
+version_cmd_timeout_seconds = 5
+discovery_search_dirs = [
+    "/usr/bin",
+    "/usr/local/bin",
+    "/opt",
+    "C:\\Program Files",
+    "C:\\tools"
+]
+
+[risk_thresholds]
+low_max = 0.29
+medium_max = 0.59
+high_min = 0.60

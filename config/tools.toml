@@ -1,0 +1,106 @@
+# TODO: verify against the eSim repo
+# Note: Dependencies and paths listed below are unverified placeholders and should be confirmed against the official eSim repository.
+
+[ngspice]
+version_cmd = ["ngspice", "--version"]
+version_regex = "(?:ngspice[ -])?(\\d+(?:\\.\\d+)*)"
+required = true
+apt_package = "ngspice"
+choco_package = "ngspice"
+brew_package = "ngspice"
+default_paths_linux = [
+    "/usr/bin/ngspice",
+    "/usr/local/bin/ngspice"
+]
+default_paths_windows = [
+    "C:\\Program Files\\eSim\\ngspice\\bin\\ngspice.exe",
+    "C:\\Program Files (x86)\\eSim\\ngspice\\bin\\ngspice.exe",
+    "C:\\Program Files\\ngspice\\bin\\ngspice.exe",
+    "C:\\Spice64\\bin\\ngspice.exe"
+]
+default_paths_mac = [
+    "/opt/homebrew/bin/ngspice",
+    "/usr/local/bin/ngspice"
+]
+
+[kicad]
+version_cmd = ["kicad-cli", "--version"]
+version_regex = "(?:kicad-cli\\s+)?(\\d+(?:\\.\\d+)*)"
+required = true
+apt_package = "kicad"
+choco_package = "kicad"
+brew_package = "kicad"
+default_paths_linux = [
+    "/usr/bin/kicad-cli",
+    "/usr/local/bin/kicad-cli"
+]
+default_paths_windows = [
+    "C:\\Program Files\\KiCad\\8.0\\bin\\kicad-cli.exe",
+    "C:\\Program Files\\KiCad\\7.0\\bin\\kicad-cli.exe",
+    "C:\\Program Files\\KiCad\\bin\\kicad-cli.exe"
+]
+default_paths_mac = [
+    "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli",
+    "/opt/homebrew/bin/kicad-cli"
+]
+
+[ghdl]
+version_cmd = ["ghdl", "--version"]
+version_regex = "(?:GHDL\\s+)?(\\d+(?:\\.\\d+)*)"
+required = false
+apt_package = "ghdl"
+choco_package = "ghdl"
+brew_package = "ghdl"
+default_paths_linux = [
+    "/usr/bin/ghdl",
+    "/usr/local/bin/ghdl"
+]
+default_paths_windows = [
+    "C:\\tools\\ghdl\\bin\\ghdl.exe",
+    "C:\\Program Files\\GHDL\\bin\\ghdl.exe"
+]
+default_paths_mac = [
+    "/opt/homebrew/bin/ghdl",
+    "/usr/local/bin/ghdl"
+]
+
+[verilator]
+version_cmd = ["verilator", "--version"]
+version_regex = "(?:Verilator\\s+)?(\\d+(?:\\.\\d+)*)"
+required = false
+apt_package = "verilator"
+choco_package = "verilator"
+brew_package = "verilator"
+default_paths_linux = [
+    "/usr/bin/verilator",
+    "/usr/local/bin/verilator"
+]
+default_paths_windows = [
+    "C:\\tools\\verilator\\bin\\verilator.exe",
+    "C:\\msys64\\mingw64\\bin\\verilator.exe"
+]
+default_paths_mac = [
+    "/opt/homebrew/bin/verilator",
+    "/usr/local/bin/verilator"
+]
+
+[python]
+version_cmd = ["python3", "--version"]
+version_regex = "(?:Python\\s+)?(\\d+(?:\\.\\d+)*)"
+required = true
+apt_package = "python3"
+choco_package = "python"
+brew_package = "python"
+default_paths_linux = [
+    "/usr/bin/python3",
+    "/usr/local/bin/python3"
+]
+default_paths_windows = [
+    "C:\\Python310\\python.exe",
+    "C:\\Python311\\python.exe",
+    "C:\\Python312\\python.exe"
+]
+default_paths_mac = [
+    "/opt/homebrew/bin/python3",
+    "/usr/bin/python3"
+]
