@@ -1,0 +1,14 @@
+# Field weights and mismatch scoring configuration for environment matching
+
+[field_weights]
+os = 0.20
+arch = 0.15
+python = 0.10
+esim = 0.15
+tools = 0.40
+
+[mismatch]
+same = 0.0
+minor_diff = 0.5
+major_diff = 1.0
+missing = 1.0

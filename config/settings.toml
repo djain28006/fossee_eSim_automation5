@@ -2,6 +2,7 @@
 
 fingerprint_granularity = "minor"
 version_cmd_timeout_seconds = 5
+unknown_threshold = 0.6
 discovery_search_dirs = [
     "/usr/bin",
     "/usr/local/bin",

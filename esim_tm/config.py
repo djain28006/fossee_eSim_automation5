@@ -216,3 +216,57 @@ def load_functions(
 
     validate_functions(functions, tools_config)
     return functions
+
+
+def validate_matching(matching: dict[str, Any]) -> None:
+    """Validate matching configuration.
+
+    Checks:
+    1. 'field_weights' exists and its weights sum to 1.0.
+    2. Required field weight keys are present: os, arch, python, esim, tools.
+    3. 'mismatch' exists and contains required penalty keys: same, minor_diff, major_diff, missing.
+
+    Args:
+        matching: Matching configuration dictionary.
+
+    Raises:
+        ValueError: If matching configuration is invalid.
+    """
+    field_weights = matching.get("field_weights")
+    if not isinstance(field_weights, dict):
+        raise ValueError("Missing or invalid 'field_weights' section in matching configuration")
+
+    required_fields = {"os", "arch", "python", "esim", "tools"}
+    missing_fields = required_fields - set(field_weights.keys())
+    if missing_fields:
+        raise ValueError(f"Missing required field weights in matching configuration: {missing_fields}")
+
+    total_weight = sum(float(w) for w in field_weights.values())
+    if not math.isclose(total_weight, 1.0, abs_tol=1e-5):
+        raise ValueError(f"Field weights in matching configuration do not sum to 1.0 (got {total_weight:.4f})")
+
+    mismatch = matching.get("mismatch")
+    if not isinstance(mismatch, dict):
+        raise ValueError("Missing or invalid 'mismatch' section in matching configuration")
+
+    required_mismatch = {"same", "minor_diff", "major_diff", "missing"}
+    missing_mismatch = required_mismatch - set(mismatch.keys())
+    if missing_mismatch:
+        raise ValueError(f"Missing required mismatch scoring rules: {missing_mismatch}")
+
+
+def load_matching_config(config_dir: Optional[Path | str] = None) -> dict[str, Any]:
+    """Load and validate matching.toml.
+
+    Args:
+        config_dir: Optional configuration directory.
+
+    Returns:
+        Validated matching configuration dictionary.
+    """
+    base_dir = Path(config_dir) if config_dir else get_default_config_dir()
+    matching_path = base_dir / "matching.toml"
+    matching = load_toml(matching_path)
+    logger.debug("Loaded matching config from %s", matching_path)
+    validate_matching(matching)
+    return matching
