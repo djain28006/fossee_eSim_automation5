@@ -15,7 +15,7 @@ from esim_tm.config import (
     load_tools,
     load_user_override,
 )
-from esim_tm.db import get_default_db_path, list_history
+from esim_tm.db import get_default_db_path, list_actions, list_history
 from esim_tm.discovery import DiscoveryResult, discover_all_tools
 from esim_tm.fingerprint import generate_fingerprint
 from esim_tm.functions import resolve_selected_functions
@@ -589,23 +589,54 @@ def cmd_update(args: argparse.Namespace) -> int:
 def cmd_history(args: argparse.Namespace) -> int:
     """Handle 'history' command."""
     records = list_history(limit=args.limit)
+    actions = list_actions(limit=args.limit)
+
     if args.json:
-        sys.stdout.write(json.dumps(records, indent=2) + "\n")
+        payload = {
+            "environments": records,
+            "actions": actions,
+        }
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
         return 0
 
-    if not records:
+    if not records and not actions:
         sys.stdout.write("No history records found.\n")
         return 0
 
-    lines = [
-        "=" * 80,
-        f"{'ID':<6} {'SHORT ID':<12} {'CREATED AT':<28} {'LABEL':<12} {'READABLE ID'}",
-        "-" * 80,
-    ]
-    for r in records:
-        lbl = r.get("label") or "-"
-        lines.append(f"{r['id']:<6} {r['short_id']:<12} {r['created_at']:<28} {lbl:<12} {r['readable_id']}")
-    lines.append("=" * 80)
+    lines = []
+    if records:
+        lines.extend(
+            [
+                "=" * 80,
+                "Historical Environments:",
+                "=" * 80,
+                f"{'ID':<6} {'SHORT ID':<12} {'CREATED AT':<28} {'LABEL':<12} {'READABLE ID'}",
+                "-" * 80,
+            ]
+        )
+        for r in records:
+            lbl = r.get("label") or "-"
+            lines.append(f"{r['id']:<6} {r['short_id']:<12} {r['created_at']:<28} {lbl:<12} {r['readable_id']}")
+        lines.append("=" * 80)
+
+    if actions:
+        if lines:
+            lines.append("")
+        lines.extend(
+            [
+                "=" * 80,
+                "Operational Audit Actions:",
+                "=" * 80,
+                f"{'ID':<6} {'TIMESTAMP':<28} {'ACTION':<12} {'TOOL':<12} {'OUTCOME':<18}",
+                "-" * 80,
+            ]
+        )
+        for a in actions:
+            lines.append(
+                f"{a['id']:<6} {a['ts']:<28} {a['action']:<12} {a['tool']:<12} {a['outcome']:<18}"
+            )
+        lines.append("=" * 80)
+
     sys.stdout.write("\n".join(lines) + "\n")
     return 0
 
@@ -804,10 +835,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.WARNING,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    root_logger = logging.getLogger()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
     )
+    old_level = root_logger.level
+    root_logger.setLevel(logging.DEBUG if args.verbose else logging.WARNING)
+    root_logger.addHandler(handler)
 
     try:
         if args.command == "discover":
@@ -838,6 +873,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         logger.error("Command '%s' failed: %s", args.command, exc)
         sys.stderr.write(f"Error: {exc}\n")
         return 1
+    finally:
+        try:
+            handler.flush()
+        except Exception:
+            pass
+        root_logger.removeHandler(handler)
+        handler.close()
+        root_logger.setLevel(old_level)
+        logging.shutdown()
 
 
 if __name__ == "__main__":

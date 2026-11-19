@@ -332,6 +332,31 @@ def list_history(
         return result
 
 
+def list_actions(
+    limit: Optional[int] = None,
+    db_path: Optional[Path | str] = None,
+) -> list[dict[str, Any]]:
+    """List operational audit actions in reverse chronological order."""
+    init_db(db_path)
+    query = "SELECT * FROM actions ORDER BY id DESC"
+    if limit is not None and limit > 0:
+        query += f" LIMIT {int(limit)}"
+
+    with get_connection(db_path) as conn:
+        cur = conn.execute(query)
+        rows = cur.fetchall()
+        result = []
+        for r in rows:
+            item = dict(r)
+            if item.get("details_json"):
+                try:
+                    item["details"] = json.loads(item["details_json"])
+                except Exception:
+                    item["details"] = item["details_json"]
+            result.append(item)
+        return result
+
+
 def get_last_good(
     env_id: Optional[int] = None,
     db_path: Optional[Path | str] = None,

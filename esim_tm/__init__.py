@@ -5,6 +5,7 @@ from esim_tm.db import (
     get_environment,
     get_last_good,
     has_failed_fingerprint,
+    list_actions,
     list_history,
     record_action,
     record_environment,

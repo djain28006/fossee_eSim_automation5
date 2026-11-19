@@ -199,17 +199,16 @@ def calculate_diff_and_distance(
     c_py = current.get("python", "")
     cand_py = candidate.get("python", "")
     py_mismatch = calculate_version_mismatch(c_py, cand_py, mismatch_cfg)
-    diff_items.append(
-        DiffItem(
-            field="python",
-            current=c_py,
-            known_good=cand_py,
-            mismatch=py_mismatch,
-            weight=py_weight,
-            ignored=False,
-            category="environment",
-        )
+    py_diff_item = DiffItem(
+        field="python",
+        current=c_py,
+        known_good=cand_py,
+        mismatch=py_mismatch,
+        weight=py_weight,
+        ignored=False,
+        category="environment",
     )
+    diff_items.append(py_diff_item)
     total_distance += py_weight * py_mismatch
 
     # 4. eSim Version Field
@@ -260,6 +259,11 @@ def calculate_diff_and_distance(
         else:
             effective_weight = 0.0
             ignored = True
+
+        # Avoid duplicate python row: merge tool-share weight into existing python DiffItem
+        if tool_name == "python":
+            py_diff_item.weight = round(py_diff_item.weight + effective_weight, 6)
+            continue
 
         diff_items.append(
             DiffItem(
@@ -370,6 +374,13 @@ def match_environment(
 
     if closest_dist > unknown_threshold:
         status = "UNKNOWN"
+    elif closest_dist == 0.0:
+        # Distance is 0.0, but check if ignored tools differ
+        has_ignored_diffs = any(d.ignored and d.mismatch > 0.0 for d in closest_diff)
+        if has_ignored_diffs:
+            status = "EXACT for selected functions (ignored differences only)"
+        else:
+            status = "EXACT"
     else:
         status = "CLOSE"
 

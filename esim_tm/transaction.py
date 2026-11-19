@@ -154,6 +154,13 @@ class TransactionManager:
             functions_cfg=self.functions_cfg,
         )
 
+        # Bug 1: Scope verification to selected functions that the changed tool is relevant to
+        relevant_functions = [
+            fn for fn in selected
+            if float(self.functions_cfg.get(fn, {}).get(tool, 0.0)) > 0.0
+        ]
+        eval_functions = relevant_functions if relevant_functions else list(selected)
+
         pkg_name = resolve_tool_package_name(tool, self.tools_cfg, self.adapter.name)
         if not pkg_name:
             return TransactionResult(
@@ -211,6 +218,13 @@ class TransactionManager:
         if not yes:
             prompt_text = f"Proceed with {action_name} of {tool} (command: {' '.join(planned_cmd)})?"
             if not self._prompt_confirmation(prompt_text):
+                record_action(
+                    action="abort",
+                    tool=tool,
+                    outcome="ABORTED",
+                    details={"reason": "User refused confirmation", "target_version": target_version},
+                    db_path=self.db_path,
+                )
                 return TransactionResult(
                     success=False,
                     state=self.state,
@@ -227,6 +241,22 @@ class TransactionManager:
         )
         actions_log.append(f"Created pre-transaction snapshot #{snapshot_env_id} ({snapshot_fp.short_id})")
         self.trace.add("SNAPSHOT", tool, "PASS", f"Recorded snapshot #{snapshot_env_id}")
+
+        # Compute pre-change health baseline for eval_functions
+        pre_smoke = run_all_smoke_tests(
+            discovery_results=current_discovery,
+            tools_cfg=self.tools_cfg,
+            selected_functions=eval_functions,
+            functions_cfg=self.functions_cfg,
+            settings_cfg=self.settings,
+            trace=self.trace,
+        )
+        pre_health = evaluate_system_health(
+            smoke_results=pre_smoke,
+            selected_functions=eval_functions,
+            mandatory_cfg=self.mandatory_cfg,
+            functions_cfg=self.functions_cfg,
+        )
 
         # Best-effort package caching of CURRENT version
         cached_file_path: Optional[str] = None
@@ -291,24 +321,53 @@ class TransactionManager:
         if simulate_failure:
             self.trace.add("VERIFY", tool, "FAIL", "Simulated verification failure (--simulate-failure)")
             verified_ok = False
+            post_smoke: dict[str, Any] = {}
         else:
-            smoke_res = run_all_smoke_tests(
+            post_smoke = run_all_smoke_tests(
                 discovery_results=new_disc,
                 tools_cfg=self.tools_cfg,
-                selected_functions=selected,
+                selected_functions=eval_functions,
                 functions_cfg=self.functions_cfg,
                 settings_cfg=self.settings,
                 trace=self.trace,
             )
-            health_res = evaluate_system_health(
-                smoke_results=smoke_res,
-                selected_functions=selected,
+            post_health = evaluate_system_health(
+                smoke_results=post_smoke,
+                selected_functions=eval_functions,
                 mandatory_cfg=self.mandatory_cfg,
                 functions_cfg=self.functions_cfg,
             )
 
-            any_broken = any(fn_h.status == "BROKEN" for fn_h in health_res.functions.values())
-            verified_ok = (not any_broken) and health_res.verifiable
+            # Check 1: did the changed tool fail L1-L3?
+            tool_smoke = post_smoke.get(tool)
+            tool_ok = tool_smoke is not None and tool_smoke.overall == "HEALTHY"
+
+            # Check 2: did any function regress compared to pre-change health?
+            # A function that was already BROKEN before for the same reason is not a regression.
+            severity = {"WORKING": 0, "DEGRADED": 1, "BROKEN": 2}
+            regressed = False
+            for fn in eval_functions:
+                pre_fn = pre_health.functions.get(fn)
+                post_fn = post_health.functions.get(fn)
+                if not post_fn:
+                    continue
+                if not pre_fn:
+                    if post_fn.status == "BROKEN":
+                        regressed = True
+                        break
+                    continue
+
+                if severity.get(post_fn.status, 2) > severity.get(pre_fn.status, 2):
+                    regressed = True
+                    break
+
+                pre_fails = {tf.tool for tf in pre_fn.failing_tools}
+                post_fails = {tf.tool for tf in post_fn.failing_tools}
+                if post_fails - pre_fails:
+                    regressed = True
+                    break
+
+            verified_ok = tool_ok and (not regressed)
 
         # 6. COMMIT or ROLLBACK
         if verified_ok:
@@ -319,7 +378,7 @@ class TransactionManager:
                 label="good",
                 db_path=self.db_path,
             )
-            record_tests(committed_id, smoke_res, db_path=self.db_path)
+            record_tests(committed_id, post_smoke, db_path=self.db_path)
             record_install(
                 env_id=committed_id,
                 tool=tool,
@@ -330,12 +389,12 @@ class TransactionManager:
                 db_path=self.db_path,
             )
             record_action(
-                action=action_name,
+                action="commit",
                 tool=tool,
                 outcome="SUCCESS",
                 from_env=snapshot_env_id,
                 to_env=committed_id,
-                details={"fingerprint": new_fp.full_hash, "short_id": new_fp.short_id},
+                details={"action": action_name, "fingerprint": new_fp.full_hash, "short_id": new_fp.short_id},
                 db_path=self.db_path,
             )
             actions_log.append(f"Verification passed. Committed environment #{committed_id} ({new_fp.short_id})")
@@ -368,20 +427,35 @@ class TransactionManager:
         post_rb_manifest = build_manifest(post_rb_disc)
         post_rb_fp = generate_fingerprint(post_rb_manifest)
 
-        if post_rb_fp.full_hash == snapshot_fp.full_hash:
+        # Check if fresh install was completely removed
+        tool_still_present = False
+        if not prev_installed_v or prev_installed_v.lower() in ("not-installed", "none"):
+            disc_entry = post_rb_disc.get(tool)
+            if disc_entry and disc_entry.status == "FOUND":
+                tool_still_present = True
+
+        if (
+            rb_status not in ("REMOVE_FAILED", "UNAVAILABLE", "RESTORE_FAILED")
+            and not tool_still_present
+            and post_rb_fp.full_hash == snapshot_fp.full_hash
+        ):
             final_rb_status = "RESTORED"
             msg = "Verification failed. System rolled back successfully: RESTORED."
         else:
             final_rb_status = "ROLLBACK_INCOMPLETE"
-            msg = f"Verification failed. Rollback incomplete: environment fingerprint differs ({post_rb_fp.short_id} != {snapshot_fp.short_id})."
+            if tool_still_present or rb_status == "REMOVE_FAILED":
+                msg = f"Verification failed. Rollback incomplete: package '{pkg_name}' could not be removed and is still present."
+            else:
+                msg = f"Verification failed. Rollback incomplete: environment fingerprint differs ({post_rb_fp.short_id} != {snapshot_fp.short_id})."
 
         # Record failed fingerprint in DB
         record_action(
-            action=action_name,
+            action="rollback",
             tool=tool,
             outcome=final_rb_status,
             from_env=snapshot_env_id,
             details={
+                "action": action_name,
                 "failed_fingerprint": proposed_fp.full_hash,
                 "snapshot_fingerprint": snapshot_fp.full_hash,
                 "post_rollback_fingerprint": post_rb_fp.full_hash,
@@ -415,18 +489,43 @@ class TransactionManager:
         if not prev_version or prev_version.lower() in ("not-installed", "none"):
             rem_res = self.adapter.remove(pkg_name)
             cmds_run.append(rem_res.command)
-            return ("REMOVED", cmds_run)
+            logger.info(
+                "adapter.remove output for %s: %s (exit code %d)",
+                pkg_name,
+                rem_res.output,
+                rem_res.returncode,
+            )
+            self.trace.add(
+                "ROLLBACK",
+                tool,
+                "INFO" if rem_res.ok else "FAIL",
+                f"Remove {pkg_name}: {rem_res.output} (exit code {rem_res.returncode})",
+            )
+            return ("REMOVED" if rem_res.ok else "REMOVE_FAILED", cmds_run)
 
         # Try cache first
         if cached_path and Path(cached_path).exists():
             inst_f_res = self.adapter.install_from_file(cached_path)
             cmds_run.append(inst_f_res.command)
+            logger.info(
+                "adapter.install_from_file output for %s: %s (exit code %d)",
+                cached_path,
+                inst_f_res.output,
+                inst_f_res.returncode,
+            )
             if inst_f_res.ok:
                 return ("INSTALLED_FROM_CACHE", cmds_run)
 
         # Try repository package with old version
         repo_res = self.adapter.install(pkg_name, version=prev_version)
         cmds_run.append(repo_res.command)
+        logger.info(
+            "adapter.install output for %s=%s: %s (exit code %d)",
+            pkg_name,
+            prev_version,
+            repo_res.output,
+            repo_res.returncode,
+        )
         if repo_res.ok:
             return ("INSTALLED_FROM_REPO", cmds_run)
 
@@ -509,6 +608,13 @@ class TransactionManager:
             lines = [f"Rollback to environment #{target_env['id']} ({target_fp.short_id}) will run:"]
             lines.extend("  " + " ".join(c) for c in planned_commands)
             if not self._prompt_confirmation("\n".join(lines)):
+                record_action(
+                    action="abort",
+                    tool="all",
+                    outcome="ABORTED",
+                    details={"reason": "User refused confirmation for rollback", "target_env": target_env["id"]},
+                    db_path=self.db_path,
+                )
                 return TransactionResult(
                     success=False,
                     state=TransactionState.IDLE,
