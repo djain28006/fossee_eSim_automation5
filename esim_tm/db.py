@@ -428,3 +428,43 @@ def has_failed_fingerprint(
                 return True
 
     return False
+
+
+def clear_failures(db_path: Optional[Path | str] = None) -> int:
+    """Delete all failed-fingerprint records from the local database.
+
+    Removes:
+    1. Failed test results (status = 'FAIL') and associated failed environments (label = 'failed').
+    2. Actions with failure outcomes ('FAILED', 'FAIL', 'ROLLBACK', 'ROLLBACK_INCOMPLETE').
+
+    Logs the 'clear-failures' action in the actions table.
+
+    Returns:
+        The total count of deleted records.
+    """
+    init_db(db_path)
+    total_deleted = 0
+    with get_connection(db_path) as conn:
+        # Delete failing test results
+        cur1 = conn.execute("DELETE FROM test_results WHERE status = 'FAIL'")
+        total_deleted += cur1.rowcount
+
+        # Delete failing environments
+        cur2 = conn.execute("DELETE FROM environments WHERE label = 'failed'")
+        total_deleted += cur2.rowcount
+
+        # Delete actions with failure outcomes
+        cur3 = conn.execute(
+            "DELETE FROM actions WHERE outcome IN ('FAILED', 'FAIL', 'ROLLBACK', 'ROLLBACK_INCOMPLETE')"
+        )
+        total_deleted += cur3.rowcount
+
+    # Log action in the actions table
+    record_action(
+        action="clear-failures",
+        tool="all",
+        outcome="SUCCESS",
+        details={"cleared_records": total_deleted},
+        db_path=db_path,
+    )
+    return total_deleted

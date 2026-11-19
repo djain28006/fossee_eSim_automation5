@@ -2,6 +2,7 @@
 
 from esim_tm.adapters import CommandResult, PackageAdapter, select_adapter
 from esim_tm.db import (
+    clear_failures,
     get_environment,
     get_last_good,
     has_failed_fingerprint,
@@ -48,6 +49,7 @@ __all__ = [
     "build_report_data",
     "calculate_tool_risk",
     "calculate_version_mismatch",
+    "clear_failures",
     "compare",
     "discover_all_tools",
     "discover_tool",

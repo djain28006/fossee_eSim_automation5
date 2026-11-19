@@ -47,7 +47,13 @@ class AptAdapter(PackageAdapter):
             pkg_spec = f"{pkg}={version}" if version else pkg
             return prefix + ["apt-get", "install", "-y", pkg_spec]
         elif action == "remove":
-            return prefix + ["apt-get", "remove", "-y", pkg]
+            pkgs = [pkg]
+            extra = kwargs.get("extra_packages")
+            if extra:
+                for ep in extra:
+                    if ep and ep not in pkgs:
+                        pkgs.append(ep)
+            return prefix + ["apt-get", "remove", "-y"] + pkgs
         elif action == "hold":
             return prefix + ["apt-mark", "hold", pkg]
         elif action == "download":
@@ -149,23 +155,81 @@ class AptAdapter(PackageAdapter):
                         versions.append(ver)
         return versions
 
+    def get_installed_packages(self) -> set[str]:
+        """Query all currently installed package names via dpkg-query."""
+        cmd = ["dpkg-query", "-W", "-f=${Package}\n"]
+        res = self._run_safe(cmd, timeout=10.0)
+        if res.ok and res.output:
+            return {line.strip() for line in res.output.splitlines() if line.strip()}
+        return set()
+
+    def simulate_install(self, pkg: str, version: Optional[str] = None) -> list[str]:
+        """Query packages that would be installed via apt-get -s simulation."""
+        cmd = ["apt-get", "install", "-s", "-y", f"{pkg}={version}" if version else pkg]
+        res = self._run_safe(cmd, timeout=10.0)
+        if not res.ok or not res.output:
+            return []
+        new_pkgs: list[str] = []
+        in_new = False
+        for line in res.output.splitlines():
+            if "The following NEW packages will be installed:" in line:
+                in_new = True
+                continue
+            if in_new:
+                if line.startswith(" ") or line.startswith("\t"):
+                    new_pkgs.extend(line.split())
+                else:
+                    break
+        return new_pkgs
+
     def install(
         self, pkg: str, version: Optional[str] = None, dry_run: bool = False
     ) -> CommandResult:
-        """Install or upgrade a package."""
-        cmd = self.build_command("install", pkg, version)
+        """Install or upgrade a package, tracking newly installed packages."""
+        if not hasattr(self, "_pulled_packages"):
+            self._pulled_packages = {}
+
         if dry_run:
+            cmd = self.build_command("install", pkg, version)
             return CommandResult(
                 ok=True,
                 returncode=0,
                 output=f"[dry-run] {' '.join(cmd)}",
                 command=cmd,
             )
-        return self._run_safe(cmd)
 
-    def remove(self, pkg: str, dry_run: bool = False) -> CommandResult:
-        """Remove a package."""
-        cmd = self.build_command("remove", pkg)
+        pkgs_before = self.get_installed_packages()
+        cmd = self.build_command("install", pkg, version)
+        res = self._run_safe(cmd)
+        if res.ok:
+            pkgs_after = self.get_installed_packages()
+            newly_installed = list(pkgs_after - pkgs_before)
+            if not newly_installed:
+                sim_pkgs = self.simulate_install(pkg, version)
+                if sim_pkgs:
+                    newly_installed = [p for p in sim_pkgs if p != pkg]
+            self._pulled_packages[pkg] = newly_installed
+        return res
+
+    def remove(
+        self,
+        pkg: str,
+        dry_run: bool = False,
+        extra_packages: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> CommandResult:
+        """Remove a package and any packages pulled in during installation."""
+        to_remove = [pkg]
+        if extra_packages:
+            for p in extra_packages:
+                if p and p not in to_remove:
+                    to_remove.append(p)
+        elif hasattr(self, "_pulled_packages") and pkg in self._pulled_packages:
+            for p in self._pulled_packages[pkg]:
+                if p and p not in to_remove:
+                    to_remove.append(p)
+
+        cmd = self.build_command("remove", pkg, extra_packages=to_remove[1:])
         if dry_run:
             return CommandResult(
                 ok=True,

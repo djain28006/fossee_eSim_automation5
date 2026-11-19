@@ -281,8 +281,29 @@ class TransactionManager:
         # 4. APPLY
         self.state = TransactionState.APPLY
         self.trace.add("APPLY", tool, "INFO", f"Executing: {' '.join(planned_cmd)}")
+
+        pkgs_before: set[str] = set()
+        if hasattr(self.adapter, "get_installed_packages"):
+            try:
+                pkgs_before = set(self.adapter.get_installed_packages())
+            except Exception as e:
+                logger.debug("Failed getting installed packages before apply: %s", e)
+
         apply_res = self.adapter.install(pkg_name, target_version)
         commands_run.append(apply_res.command)
+
+        newly_installed_packages: list[str] = []
+        if apply_res.ok:
+            if hasattr(self.adapter, "get_installed_packages"):
+                try:
+                    pkgs_after = set(self.adapter.get_installed_packages())
+                    if pkgs_after:
+                        newly_installed_packages = sorted(list(pkgs_after - pkgs_before))
+                except Exception as e:
+                    logger.debug("Failed getting installed packages after apply: %s", e)
+            if hasattr(self.adapter, "_pulled_packages") and pkg_name in self.adapter._pulled_packages:
+                pulled = self.adapter._pulled_packages[pkg_name]
+                newly_installed_packages = sorted(list(set(newly_installed_packages) | set(pulled)))
 
         if not apply_res.ok:
             self.trace.add("APPLY", tool, "FAIL", apply_res.output)
@@ -419,6 +440,7 @@ class TransactionManager:
             pkg_name=pkg_name,
             prev_version=prev_installed_v,
             cached_path=cached_file_path,
+            extra_packages=newly_installed_packages,
         )
         commands_run.extend(rb_cmds)
 
@@ -435,15 +457,14 @@ class TransactionManager:
                 tool_still_present = True
 
         if (
-            rb_status not in ("REMOVE_FAILED", "UNAVAILABLE", "RESTORE_FAILED")
-            and not tool_still_present
+            not tool_still_present
             and post_rb_fp.full_hash == snapshot_fp.full_hash
         ):
             final_rb_status = "RESTORED"
             msg = "Verification failed. System rolled back successfully: RESTORED."
         else:
             final_rb_status = "ROLLBACK_INCOMPLETE"
-            if tool_still_present or rb_status == "REMOVE_FAILED":
+            if tool_still_present:
                 msg = f"Verification failed. Rollback incomplete: package '{pkg_name}' could not be removed and is still present."
             else:
                 msg = f"Verification failed. Rollback incomplete: environment fingerprint differs ({post_rb_fp.short_id} != {snapshot_fp.short_id})."
@@ -481,17 +502,38 @@ class TransactionManager:
         pkg_name: str,
         prev_version: Optional[str],
         cached_path: Optional[str],
+        extra_packages: Optional[Sequence[str]] = None,
     ) -> tuple[str, list[list[str]]]:
         """Restore an individual tool to its prior state."""
         cmds_run: list[list[str]] = []
 
-        # If previously not installed: remove it
+        # If previously not installed: remove it along with all packages pulled in
         if not prev_version or prev_version.lower() in ("not-installed", "none"):
-            rem_res = self.adapter.remove(pkg_name)
-            cmds_run.append(rem_res.command)
+            to_remove = [pkg_name]
+            if extra_packages:
+                for ep in extra_packages:
+                    if ep and ep not in to_remove:
+                        to_remove.append(ep)
+
+            # Check if adapter.remove accepts extra_packages
+            import inspect
+            sig = inspect.signature(self.adapter.remove)
+            if "extra_packages" in sig.parameters:
+                rem_res = self.adapter.remove(pkg_name, extra_packages=to_remove[1:])
+                cmds_run.append(rem_res.command)
+            else:
+                rem_res = self.adapter.remove(pkg_name)
+                cmds_run.append(rem_res.command)
+                for ep in to_remove[1:]:
+                    try:
+                        ep_res = self.adapter.remove(ep)
+                        cmds_run.append(ep_res.command)
+                    except Exception as e:
+                        logger.debug("Failed removing extra package %s: %s", ep, e)
+
             logger.info(
                 "adapter.remove output for %s: %s (exit code %d)",
-                pkg_name,
+                ", ".join(to_remove),
                 rem_res.output,
                 rem_res.returncode,
             )
@@ -499,7 +541,7 @@ class TransactionManager:
                 "ROLLBACK",
                 tool,
                 "INFO" if rem_res.ok else "FAIL",
-                f"Remove {pkg_name}: {rem_res.output} (exit code {rem_res.returncode})",
+                f"Remove {', '.join(to_remove)}: {rem_res.output} (exit code {rem_res.returncode})",
             )
             return ("REMOVED" if rem_res.ok else "REMOVE_FAILED", cmds_run)
 

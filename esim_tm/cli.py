@@ -15,7 +15,7 @@ from esim_tm.config import (
     load_tools,
     load_user_override,
 )
-from esim_tm.db import get_default_db_path, list_actions, list_history
+from esim_tm.db import clear_failures, get_default_db_path, list_actions, list_history
 from esim_tm.discovery import DiscoveryResult, discover_all_tools
 from esim_tm.fingerprint import generate_fingerprint
 from esim_tm.functions import resolve_selected_functions
@@ -512,6 +512,7 @@ def cmd_install(args: argparse.Namespace) -> int:
         dry_run=args.dry_run,
         yes=args.yes,
         simulate_failure=args.simulate_failure,
+        force=getattr(args, "force", False),
     )
     if args.json:
         sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
@@ -553,6 +554,7 @@ def cmd_update(args: argparse.Namespace) -> int:
                 dry_run=args.dry_run,
                 yes=args.yes,
                 simulate_failure=args.simulate_failure,
+                force=getattr(args, "force", False),
             )
             results.append(res.to_dict())
             if not res.success:
@@ -578,6 +580,7 @@ def cmd_update(args: argparse.Namespace) -> int:
             dry_run=args.dry_run,
             yes=args.yes,
             simulate_failure=args.simulate_failure,
+            force=getattr(args, "force", False),
         )
         if args.json:
             sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
@@ -588,6 +591,28 @@ def cmd_update(args: argparse.Namespace) -> int:
 
 def cmd_history(args: argparse.Namespace) -> int:
     """Handle 'history' command."""
+    if getattr(args, "clear_failures", False):
+        if not getattr(args, "yes", False):
+            sys.stdout.write("Clear all failed-fingerprint records from database? [y/N]: ")
+            sys.stdout.flush()
+            try:
+                choice = input().strip().lower()
+                if choice not in ("y", "yes"):
+                    sys.stdout.write("Operation cancelled.\n")
+                    return 0
+            except EOFError:
+                sys.stdout.write("Operation cancelled.\n")
+                return 0
+
+        cleared_count = clear_failures()
+        if args.json:
+            sys.stdout.write(
+                json.dumps({"status": "SUCCESS", "cleared_records": cleared_count}, indent=2) + "\n"
+            )
+        else:
+            sys.stdout.write(f"Cleared {cleared_count} failed-fingerprint record(s) from database.\n")
+        return 0
+
     records = list_history(limit=args.limit)
     actions = list_actions(limit=args.limit)
 
@@ -782,6 +807,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_install.add_argument("--version", type=str, default=None, help="Target package version")
     parser_install.add_argument("--dry-run", action="store_true", help="Print planned commands without modifying system")
     parser_install.add_argument("--yes", "-y", action="store_true", help="Confirm execution without interactive prompt")
+    parser_install.add_argument("--force", action="store_true", help="Bypass previously-failed fingerprint check")
     parser_install.add_argument(
         "--simulate-failure",
         action="store_true",
@@ -798,6 +824,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser_update.add_argument("--all", action="store_true", help="Update all tools with candidate versions")
     parser_update.add_argument("--dry-run", action="store_true", help="Print planned commands without modifying system")
     parser_update.add_argument("--yes", "-y", action="store_true", help="Confirm execution without interactive prompt")
+    parser_update.add_argument("--force", action="store_true", help="Bypass previously-failed fingerprint check")
     parser_update.add_argument(
         "--simulate-failure",
         action="store_true",
@@ -811,6 +838,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="List historical environments and operational audit actions",
     )
     parser_history.add_argument("--limit", type=int, default=None, help="Maximum number of historical records to show")
+    parser_history.add_argument(
+        "--clear-failures",
+        action="store_true",
+        help="Delete failed-fingerprint records from local database",
+    )
+    parser_history.add_argument(
+        "--yes",
+        "-y",
+        action="store_true",
+        help="Confirm clearing failures without interactive prompt",
+    )
 
     # rollback subcommand
     parser_rollback = subparsers.add_parser(
