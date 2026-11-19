@@ -6,6 +6,7 @@ __pycache__/
 # Database and logs
 *.db
 *.log
+logs/
 
 # Pytest and coverage
 .pytest_cache/

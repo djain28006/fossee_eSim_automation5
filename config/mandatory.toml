@@ -1,0 +1,6 @@
+# placeholder, verify against the eSim repo
+
+analog_simulation = ["ngspice", "python"]
+digital_simulation = ["ghdl", "python"]
+schematic_capture = ["kicad", "python"]
+pcb_design = ["kicad"]

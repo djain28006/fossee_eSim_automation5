@@ -3,6 +3,10 @@
 fingerprint_granularity = "minor"
 version_cmd_timeout_seconds = 5
 unknown_threshold = 0.6
+smoke_parallel_workers = 4
+smoke_test_timeout_seconds = 20
+log_file = "logs/esim-tm.log"
+
 discovery_search_dirs = [
     "/usr/bin",
     "/usr/local/bin",

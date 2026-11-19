@@ -9,6 +9,7 @@ from typing import Optional, Sequence
 
 from esim_tm.config import (
     load_functions,
+    load_mandatory_config,
     load_matching_config,
     load_settings,
     load_tools,
@@ -17,10 +18,14 @@ from esim_tm.config import (
 from esim_tm.discovery import DiscoveryResult, discover_all_tools
 from esim_tm.fingerprint import generate_fingerprint
 from esim_tm.functions import resolve_selected_functions
+from esim_tm.health import evaluate_system_health
 from esim_tm.manifest import build_manifest
 from esim_tm.matching import MatchResult, match_environment
-from esim_tm.registry import load_registry, lookup
+from esim_tm.registry import add_verified, load_registry, lookup
+from esim_tm.report import build_report_data, render_json, render_text
 from esim_tm.risk import ToolRisk, assess_environment_risks
+from esim_tm.smoke.runner import run_all_smoke_tests
+from esim_tm.trace import Trace
 
 logger = logging.getLogger("esim_tm")
 
@@ -332,9 +337,134 @@ def cmd_risk(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Handle 'doctor' command.
+
+    Flow: discover -> manifest -> fingerprint -> registry lookup & match
+          -> parallel smoke tests -> health -> risk -> report.
+    """
+    settings = load_settings(args.config_dir)
+    log_file = getattr(args, "log_file", None) or settings.get("log_file")
+    trace = Trace(log_file=log_file)
+
+    tools_cfg = load_tools(args.config_dir, args.override)
+    overrides = load_user_override(args.override)
+    functions_cfg = load_functions(args.config_dir, tools_cfg)
+    mandatory_cfg = load_mandatory_config(args.config_dir, tools_cfg, functions_cfg)
+    matching_cfg = load_matching_config(args.config_dir)
+
+    selected = resolve_selected_functions(
+        cli_flag=args.functions,
+        overrides=overrides,
+        functions_cfg=functions_cfg,
+    )
+
+    trace.add("workflow", "system", "INFO", f"Starting doctor for functions: {', '.join(selected)}")
+
+    # 1. Discover
+    discovery_results = discover_all_tools(tools_cfg, settings, overrides)
+
+    # 2. Manifest & Fingerprint
+    manifest = build_manifest(discovery_results)
+    fp = generate_fingerprint(manifest)
+
+    # 3. Registry & Match
+    registry = load_registry(args.registry)
+    if registry:
+        match_res = match_environment(
+            current_manifest=manifest,
+            registry=registry,
+            selected_functions=selected,
+            matching_cfg=matching_cfg,
+            settings_cfg=settings,
+            functions_cfg=functions_cfg,
+        )
+    else:
+        match_res = None
+
+    # 4. Parallel Smoke Tests
+    smoke_results = run_all_smoke_tests(
+        discovery_results=discovery_results,
+        tools_cfg=tools_cfg,
+        selected_functions=selected,
+        functions_cfg=functions_cfg,
+        settings_cfg=settings,
+        trace=trace,
+    )
+
+    # 5. Function Health
+    health_result = evaluate_system_health(
+        smoke_results=smoke_results,
+        selected_functions=selected,
+        mandatory_cfg=mandatory_cfg,
+        functions_cfg=functions_cfg,
+    )
+
+    # 6. Risk Engine
+    ref_manifest = match_res.entry.get("manifest") if (match_res and match_res.entry) else None
+    risks = assess_environment_risks(
+        current_manifest=manifest,
+        reference_manifest=ref_manifest,
+        selected_functions=selected,
+        functions_cfg=functions_cfg,
+        settings_cfg=settings,
+        matching_cfg=matching_cfg,
+    )
+
+    # 7. Report Generation
+    report_data = build_report_data(
+        manifest=manifest,
+        fingerprint_result=fp,
+        match_result=match_res,
+        discovery_results=discovery_results,
+        smoke_results=smoke_results,
+        health_result=health_result,
+        risks=risks,
+        tools_cfg=tools_cfg,
+    )
+
+    if args.json:
+        sys.stdout.write(render_json(report_data) + "\n")
+    else:
+        sys.stdout.write(render_text(report_data) + "\n")
+
+    # 8. Handle --save-verified
+    if getattr(args, "save_verified", False):
+        if not health_result.verifiable:
+            sys.stderr.write(
+                "Refusing --save-verified: environment is not verifiable (mandatory tools failed L1-L3 checks).\n"
+            )
+            return 1
+
+        test_summary = {
+            "status": "verified",
+            "selected_functions": selected,
+            "l4_status": "SKIPPED",
+            "tools": {
+                t: {
+                    "overall": res.overall,
+                    "levels": {lvl.level: lvl.status for lvl in res.levels},
+                }
+                for t, res in smoke_results.items()
+            },
+        }
+        add_verified(
+            manifest=manifest,
+            test_summary=test_summary,
+            verified_by="local",
+            source="local",
+            path=args.registry,
+        )
+        if not args.json:
+            sys.stdout.write(f"\n[+] Environment verified and saved to registry ({fp.short_id})\n")
+
+    # Exit code: 0 if no selected function is BROKEN, else 1
+    any_broken = any(fn_h.status == "BROKEN" for fn_h in health_result.functions.values())
+    return 1 if any_broken else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct command-line argument parser."""
-    # Shared options for all commands
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
         "--config-dir",
@@ -415,6 +545,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Assess per-tool functional risk against closest verified environment",
     )
 
+    # doctor subcommand
+    parser_doctor = subparsers.add_parser(
+        "doctor",
+        parents=[common],
+        help="Comprehensive multi-level smoke testing and functional health diagnosis",
+    )
+    parser_doctor.add_argument(
+        "--save-verified",
+        action="store_true",
+        help="Save environment to registry if all mandatory tools pass L1-L3 checks",
+    )
+    parser_doctor.add_argument(
+        "--log-file",
+        type=str,
+        default=None,
+        help="File path to record execution trace log",
+    )
+
     return parser
 
 
@@ -439,6 +587,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_match(args)
         if args.command == "risk":
             return cmd_risk(args)
+        if args.command == "doctor":
+            return cmd_doctor(args)
         parser.print_help()
         return 1
     except Exception as exc:

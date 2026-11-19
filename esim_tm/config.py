@@ -270,3 +270,76 @@ def load_matching_config(config_dir: Optional[Path | str] = None) -> dict[str, A
     logger.debug("Loaded matching config from %s", matching_path)
     validate_matching(matching)
     return matching
+
+
+def validate_mandatory(
+    mandatory: dict[str, Any],
+    tools_config: dict[str, Any],
+    functions_config: dict[str, Any],
+) -> dict[str, list[str]]:
+    """Validate mandatory.toml against tools.toml and functions.toml.
+
+    Args:
+        mandatory: Parsed mandatory configuration.
+        tools_config: Tools configuration dictionary.
+        functions_config: Functions configuration dictionary.
+
+    Returns:
+        Normalised dictionary mapping function names to lists of mandatory tool names.
+
+    Raises:
+        ValueError: If any function or tool is not defined in their respective configs.
+    """
+    normalised: dict[str, list[str]] = {}
+
+    for fn_name, tools_val in mandatory.items():
+        if fn_name not in functions_config:
+            raise ValueError(f"Function '{fn_name}' in mandatory.toml is not defined in functions.toml")
+
+        if isinstance(tools_val, dict):
+            tool_list = tools_val.get("mandatory", [])
+        elif isinstance(tools_val, list):
+            tool_list = tools_val
+        else:
+            raise ValueError(f"Invalid format for function '{fn_name}' in mandatory.toml: expected list of tools")
+
+        clean_list: list[str] = []
+        for tool in tool_list:
+            tool_str = str(tool).strip()
+            if tool_str not in tools_config:
+                raise ValueError(
+                    f"Tool '{tool_str}' in mandatory.toml for function '{fn_name}' is not defined in tools.toml"
+                )
+            clean_list.append(tool_str)
+
+        normalised[fn_name] = clean_list
+
+    return normalised
+
+
+def load_mandatory_config(
+    config_dir: Optional[Path | str] = None,
+    tools_config: Optional[dict[str, Any]] = None,
+    functions_config: Optional[dict[str, Any]] = None,
+) -> dict[str, list[str]]:
+    """Load and validate mandatory.toml.
+
+    Args:
+        config_dir: Optional configuration directory.
+        tools_config: Optional tools configuration for cross-validation.
+        functions_config: Optional functions configuration for cross-validation.
+
+    Returns:
+        Validated dictionary mapping function names to lists of mandatory tool names.
+    """
+    base_dir = Path(config_dir) if config_dir else get_default_config_dir()
+    mandatory_path = base_dir / "mandatory.toml"
+    raw_mandatory = load_toml(mandatory_path)
+    logger.debug("Loaded mandatory config from %s", mandatory_path)
+
+    if tools_config is None:
+        tools_config = load_tools(config_dir)
+    if functions_config is None:
+        functions_config = load_functions(config_dir, tools_config)
+
+    return validate_mandatory(raw_mandatory, tools_config, functions_config)

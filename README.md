@@ -14,8 +14,13 @@ The tool inspects eSim external EDA tools (Ngspice, KiCad, GHDL, Verilator, Pyth
 | **Verified Registry** (`registry.py`) | **Implemented** | Storage and atomic persistence for verified environments (`data/compat.json`). Strictly refuses unverified/failed entries or privacy-violating manifests |
 | **Function-Aware Matching** (`matching.py`, `functions.py`) | **Implemented** | Weighted nearest-neighbor matching and diff calculation; tool weights are dynamically normalized based on user-selected eSim functions |
 | **Risk Engine** (`risk.py`) | **Implemented** | Per-tool functional risk calculation, LOW/MEDIUM/HIGH classification based on settings thresholds, and blocking detection |
-| **Smoke Tests** | **Planned** | Automated functional testing of discovered EDA binaries (L1-L4 health checks) |
+| **Smoke Tests L1-L3** (`smoke/`) | **Implemented** | Parallel functional smoke testing: L1 Presence, L2 Launch, L3 Functionality (real voltage-divider batch DC op simulation for Ngspice, Python stdlib check, GHDL entity analysis, Verilator lint, KiCad CLI probe) |
+| **L4 Integration Test** (`smoke/base.py`) | **Partial** | Plug-in integration stub returning `SKIPPED` with reason `"eSim integration mechanism not verified"` (never treated as `PASS`) |
+| **Trace Logger** (`trace.py`) | **Implemented** | Thread-safe in-memory execution trace and file logger recording step, tool, outcome, reason, and duration |
+| **Function Health Assessment** (`health.py`) | **Implemented** | Per-function health evaluation (`WORKING`, `DEGRADED`, `BROKEN`) based on mandatory and optional tool status; determines verification eligibility |
+| **Diagnostic Reporting & Doctor** (`report.py`, `cli.py`) | **Implemented** | Unified `doctor` command producing clear terminal or JSON reports with actionable problem resolution steps and optional verification saving |
 | **SQLite History & Rollback** | **Planned** | Environment state tracking, transition audit logs, and restoration mechanics |
+| **Adapters & HTML UI** | **Planned** | Tool integration adapters and web dashboard |
 
 ## Requirements
 
@@ -27,8 +32,9 @@ The tool inspects eSim external EDA tools (Ngspice, KiCad, GHDL, Verilator, Pyth
 
 - `config/tools.toml`: Tool definitions, version probe commands, regexes, package names, and platform-specific search paths.
 - `config/functions.toml`: eSim workflow functions and tool weights (validated to sum to 1.0).
+- `config/mandatory.toml`: Mandatory tools required per eSim function (used for health determination).
 - `config/matching.toml`: Field weights (`os`, `arch`, `python`, `esim`, `tools`) and mismatch penalty scores.
-- `config/settings.toml`: Discovery timeouts, bounded search directories, unknown distance threshold, and risk classification thresholds.
+- `config/settings.toml`: Discovery timeouts, bounded search directories, unknown distance threshold, smoke worker concurrency, and risk classification thresholds.
 - `esim-tm.toml` *(optional)*: User override file for custom binary paths, settings, and active functions (`selected_functions`).
 
 ## Usage
@@ -79,7 +85,28 @@ python -m esim_tm risk --functions pcb_design,analog_simulation
 python -m esim_tm risk --json
 ```
 
-*Note: Risk prioritises attention, it does NOT decide health. Functional health checks (L1-L4) arrive in a later prompt.*
+*Note: Risk prioritises attention, while smoke tests and health assessment determine functional readiness.*
+
+### System Diagnostics & Doctor
+
+Run end-to-end diagnostics (discovery, matching, risk, parallel L1-L4 smoke tests, and per-function health assessment):
+
+```bash
+# Diagnostic report with remediation advice
+python -m esim_tm doctor
+
+# Filter diagnostics for specific functions
+python -m esim_tm doctor --functions analog_simulation,schematic_capture
+
+# Machine-readable output
+python -m esim_tm doctor --json
+
+# Append execution trace to log file
+python -m esim_tm doctor --log-file logs/esim-tm.log
+
+# If all smoke tests pass and all selected functions are WORKING, save environment as verified:
+python -m esim_tm doctor --save-verified --verified-by maintainer
+```
 
 ## Running Tests
 
