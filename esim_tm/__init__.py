@@ -29,7 +29,7 @@ from esim_tm.transaction import TransactionManager, TransactionResult, Transacti
 from esim_tm.updates import CheckUpdatesResult, UpdateItem, check_updates
 from esim_tm.versions import compare, normalise
 
-__version__ = "0.4.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "DiffItem",

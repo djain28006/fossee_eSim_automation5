@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence
 
+from esim_tm import __version__
 from esim_tm.config import (
     load_functions,
     load_mandatory_config,
@@ -19,6 +20,7 @@ from esim_tm.db import clear_failures, get_default_db_path, list_actions, list_h
 from esim_tm.discovery import DiscoveryResult, discover_all_tools
 from esim_tm.fingerprint import generate_fingerprint
 from esim_tm.functions import resolve_selected_functions
+from esim_tm.gears import render_gears_html
 from esim_tm.health import evaluate_system_health
 from esim_tm.manifest import build_manifest
 from esim_tm.matching import MatchResult, match_environment
@@ -466,6 +468,25 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         if not args.json:
             sys.stdout.write(f"\n[+] Environment verified and saved to registry ({fp.short_id})\n")
 
+    # 9. Handle --gears
+    if getattr(args, "gears", False):
+        out_path = Path(getattr(args, "out", None) or "reports/esim-tm-gears.html")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        html_str = render_gears_html(
+            manifest=manifest,
+            fingerprint_result=fp,
+            match_result=match_res,
+            smoke_results=smoke_results,
+            health_result=health_result,
+            risks=risks,
+            selected_functions=selected,
+            functions_cfg=functions_cfg,
+            config_dir=args.config_dir,
+        )
+        out_path.write_text(html_str, encoding="utf-8")
+        if not args.json:
+            sys.stdout.write(f"\n[+] Watch-face diagnostic dial rendered to: {out_path}\n")
+
     # Exit code: 0 if no selected function is BROKEN, else 1
     any_broken = any(fn_h.status == "BROKEN" for fn_h in health_result.functions.values())
     return 1 if any_broken else 0
@@ -685,6 +706,26 @@ def cmd_rollback(args: argparse.Namespace) -> int:
     return 0 if res.success else 1
 
 
+EPILOG = """Exit codes:
+  0  Success / healthy / action completed
+  1  Problem found / degraded or broken health / action refused
+  2  Usage error / invalid command-line flags or arguments
+
+Examples:
+  # 1. Run full system health diagnosis across all eSim functions:
+  python3 -m esim_tm doctor
+
+  # 2. Check health for analog simulation and generate SVG watch-face dial:
+  python3 -m esim_tm doctor --functions analog_simulation --gears
+
+  # 3. Check for external EDA tool updates with pre-flight risk evaluation:
+  python3 -m esim_tm check-updates
+
+  # 4. Install or pin ngspice with snapshot safety and automated verification:
+  python3 -m esim_tm install ngspice --version 38 --yes
+"""
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct command-line argument parser."""
     common = argparse.ArgumentParser(add_help=False)
@@ -721,6 +762,7 @@ def build_parser() -> argparse.ArgumentParser:
         "-v",
         "--verbose",
         action="store_true",
+        default=argparse.SUPPRESS,
         help="Enable verbose logging output",
     )
 
@@ -728,6 +770,14 @@ def build_parser() -> argparse.ArgumentParser:
         prog="esim-tm",
         description="Automated Tool Manager for eSim (FOSSEE Task 5)",
         parents=[common],
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=EPILOG,
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="Show program's version number and exit",
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -783,6 +833,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help="File path to record execution trace log",
+    )
+    parser_doctor.add_argument(
+        "--gears",
+        action="store_true",
+        help="Render self-contained static HTML watch-face diagnostic dial",
+    )
+    parser_doctor.add_argument(
+        "--out",
+        type=str,
+        default=None,
+        help="Output file path for watch-face HTML (default: reports/esim-tm-gears.html)",
     )
 
     # check-updates subcommand
@@ -879,7 +940,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
     )
     old_level = root_logger.level
-    root_logger.setLevel(logging.DEBUG if args.verbose else logging.WARNING)
+    root_logger.setLevel(logging.DEBUG if getattr(args, "verbose", False) else logging.WARNING)
     root_logger.addHandler(handler)
 
     try:
@@ -908,7 +969,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         parser.print_help()
         return 1
     except Exception as exc:
-        logger.error("Command '%s' failed: %s", args.command, exc)
+        if getattr(args, "verbose", False):
+            import traceback
+            traceback.print_exc(file=sys.stderr)
+            logger.exception("Command '%s' failed: %s", getattr(args, "command", "unknown"), exc)
         sys.stderr.write(f"Error: {exc}\n")
         return 1
     finally:

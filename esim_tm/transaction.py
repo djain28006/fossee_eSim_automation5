@@ -410,6 +410,15 @@ class TransactionManager:
                 db_path=self.db_path,
             )
             record_action(
+                action=action_name,
+                tool=tool,
+                outcome="SUCCESS",
+                from_env=snapshot_env_id,
+                to_env=committed_id,
+                details={"fingerprint": new_fp.full_hash, "short_id": new_fp.short_id},
+                db_path=self.db_path,
+            )
+            record_action(
                 action="commit",
                 tool=tool,
                 outcome="SUCCESS",

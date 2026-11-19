@@ -16,3 +16,7 @@ htmlcov/
 
 # User overrides
 esim-tm.toml
+
+# Reports
+reports/
+

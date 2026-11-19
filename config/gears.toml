@@ -1,0 +1,2 @@
+# TODO: verify real eSim dependency order against the eSim repo
+order = ["ngspice", "kicad", "ghdl", "verilator", "python"]

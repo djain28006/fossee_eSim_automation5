@@ -1,0 +1,45 @@
+# ==============================================================================
+# esim-tm: User Override Configuration Example (esim-tm.toml)
+# Copy this file to 'esim-tm.toml' in your project root or working directory.
+# ==============================================================================
+
+# Selected eSim workflow functions to consider for health and risk analysis.
+# Available functions:
+#   - analog_simulation
+#   - digital_simulation
+#   - schematic_capture
+#   - pcb_design
+# If omitted or empty, all defined functions are active.
+selected_functions = [
+    "analog_simulation",
+    "digital_simulation",
+    "schematic_capture",
+    "pcb_design"
+]
+
+# Frequency (in hours) between automatic candidate version update checks.
+# Default: 24 hours. Set to 0 to check on every run.
+update_check_interval_hours = 24
+
+# ------------------------------------------------------------------------------
+# Tool Binary Overrides
+# Define custom paths to bypass default discovery search order (PATH / defaults).
+# ------------------------------------------------------------------------------
+
+[tools.ngspice]
+# path = "/usr/bin/ngspice"
+# path = "C:\\Program Files\\eSim\\ngspice\\bin\\ngspice.exe"
+
+[tools.kicad]
+# path = "/usr/bin/kicad-cli"
+# path = "C:\\Program Files\\KiCad\\8.0\\bin\\kicad-cli.exe"
+
+[tools.ghdl]
+# path = "/usr/bin/ghdl"
+# path = "C:\\Program Files\\eSim\\GHDL\\bin\\ghdl.exe"
+
+[tools.verilator]
+# path = "/usr/bin/verilator"
+
+[tools.python]
+# path = "/usr/bin/python3"

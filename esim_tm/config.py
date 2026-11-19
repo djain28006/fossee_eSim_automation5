@@ -343,3 +343,25 @@ def load_mandatory_config(
         functions_config = load_functions(config_dir, tools_config)
 
     return validate_mandatory(raw_mandatory, tools_config, functions_config)
+
+
+def load_gears_order(config_dir: Optional[Path | str] = None) -> list[str]:
+    """Load tool ordering for gear visualization from config/gears.toml.
+
+    Args:
+        config_dir: Optional directory containing configuration files.
+
+    Returns:
+        List of tool names in visualization order.
+    """
+    base_dir = Path(config_dir) if config_dir else get_default_config_dir()
+    gears_path = base_dir / "gears.toml"
+    if gears_path.is_file():
+        try:
+            data = load_toml(gears_path)
+            order = data.get("order", [])
+            if isinstance(order, list) and order:
+                return [str(t) for t in order]
+        except Exception as exc:
+            logger.debug("Failed loading gears.toml: %s", exc)
+    return ["ngspice", "kicad", "ghdl", "verilator", "python"]
