@@ -13,6 +13,7 @@ A Python-based tool management system for discovering, verifying, configuring an
 | **Email** | danishsjain@gmail.com |
 | **College** | SVKM's Dwarkadas J. Sanghvi College of Engineering |
 | **Date** | 20/11/2026 |
+| **Video Demonstration** | [YouTube Video Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) |
 | **Repository Access** | Private repository; access invitation sent to GitHub user Eyantra698Sumanto |
 
 ---
@@ -42,7 +43,7 @@ The two primary requirements submitted for evaluation are **Req 1 (Tool installa
 | **Req 2: Update and upgrade** | Partial | `esim_tm/updates.py`<br/>`esim_tm/cli.py` | `python3 -m esim_tm check-updates` |
 | **Req 3: Configuration handling** | Partial | `esim_tm/discovery.py`<br/>`esim_tm/config.py` | `python3 -m esim_tm discover` |
 | **Req 4: Dependency checker** | Partial | `esim_tm/health.py`<br/>`esim_tm/smoke/` | `python3 -m esim_tm doctor` |
-| **Req 5: User interface** | Implemented | `esim_tm/cli.py`<br/>`esim_tm/report.py`<br/>`esim_tm/gears.py` | `python3 -m esim_tm doctor --gears` |
+| **Req 5: User interface** | Implemented | `esim_tm/cli.py`<br/>`esim_tm/report.py`<br/>`esim_tm/gears.py`<br/>`docs/index.html` | `python3 -m esim_tm ui`<br/>`python3 -m esim_tm doctor --gears` |
 | **Req 6: Optional cross-platform and package managers** | Partial | `esim_tm/adapters/base.py`<br/>`esim_tm/adapters/choco.py`<br/>`esim_tm/adapters/brew.py` | `python3 -m esim_tm install ngspice --dry-run` |
 
 ### Detailed Implementation Scope Notes
@@ -50,7 +51,7 @@ The two primary requirements submitted for evaluation are **Req 1 (Tool installa
 - **Req 2**: `check-updates` compares installed tool versions against candidate versions reported by the operating system package manager, performs pre-flight compatibility checks, sorts updates by function impact, and enforces rate-limiting (once per 24 hours unless forced). It does not query upstream project websites directly. Silent background installation is intentionally not performed; user approval is required.
 - **Req 3**: Implements a prioritized 7-stage discovery chain, path validation via executable checks, configuration loading, and user overrides via `esim-tm.toml`. It does not modify system PATH or environment variables, and eSim's internal configuration files are not altered.
 - **Req 4**: Checks mandatory and optional dependencies per eSim function, identifies missing tools, and reports suggested installation commands. It does not perform transitive shared-library tree analysis beyond what the system package manager handles.
-- **Req 5**: Features a comprehensive terminal CLI with tabular formatting and JSON output, an SQLite audit log of past actions, and a standalone SVG/HTML watch-face diagnostic dial (`doctor --gears`).
+- **Req 5**: Features a comprehensive terminal CLI with tabular formatting and JSON output, an SQLite audit log of past actions, an interactive precision mechanical watch web dashboard (`python3 -m esim_tm ui`), and a standalone SVG/HTML watch-face diagnostic dial (`doctor --gears`).
 - **Req 6**: APT adapter executes live operations on Debian/Ubuntu Linux. Chocolatey and Homebrew adapters implement the common adapter interface for command generation and dry-run simulation.
 
 ---
@@ -225,6 +226,11 @@ python3 -m esim_tm doctor --gears
 ```
 *Expected: Generates a standalone, static HTML/SVG watch-face diagnostic report at `reports/esim-tm-gears.html`.*
 
+```bash
+python3 -m esim_tm ui
+```
+*Expected: Inspects the local machine, writes live environment diagnostics to `docs/live_env.js`, and launches the interactive precision mechanical watch dashboard in the default web browser.*
+
 > **Notes**:
 > - The `--save-verified` flag modifies `data/compat.json` by adding the verified environment entry.
 > - The `--simulate-failure` flag is designed specifically for demonstration and testing of the rollback state machine.
@@ -243,11 +249,12 @@ python3 -m esim_tm doctor --gears
 | `match` | Calculate nearest verified match and functional diff | `--registry`, `--functions`, `--json` |
 | `risk` | Evaluate per-tool functional risk scores and risk tiers | `--registry`, `--functions`, `--json` |
 | `doctor` | Run L1-L4 health checks and report function status | `--functions`, `--save-verified`, `--gears`, `--out`, `--json` |
+| `ui` | Launch interactive precision mechanical watch dashboard in browser | `--no-browser`, `--out`, `--no-live`, `--json` |
 | `check-updates` | Check OS package manager for candidate versions | `--functions`, `--force`, `--json` |
 | `install` | Install or pin tool with transactional snapshot & verify | `<tool>`, `--version`, `--dry-run`, `--yes`, `--force`, `--simulate-failure` |
 | `update` | Upgrade tool to candidate version with rollback on failure | `<tool>`, `--dry-run`, `--yes`, `--force`, `--simulate-failure` |
 | `history` | View recorded environment history and audit logs | `--limit`, `--clear-failures`, `--yes`, `--json` |
-| `rollback` | Restore environment to a specified or prior snapshot | `--snapshot-id`, `--yes` |
+| `rollback` | Restore environment to a specified or prior snapshot | `--to`, `--dry-run`, `--yes` |
 
 ### Common Flags
 - `-h`, `--help`: Display CLI usage instructions, flag descriptions, exit code documentation, and examples.
@@ -275,7 +282,7 @@ python3 -m pytest -q
 ```
 
 ### Test Suite Characteristics
-- All tests pass, with one test skipped automatically when Ngspice is not installed on the system (the real simulation test).
+- All tests pass: 114 test items collected (113 passed, 1 skipped automatically when Ngspice is not found on PATH).
 - Tests execute in isolated temporary directories (`tmp_path`) and do not read or write the real `data/compat.json` registry or `data/history.db` database.
 - A session-level fixture verifies that production registry files remain unchanged throughout the entire test run.
 
@@ -288,7 +295,7 @@ python3 -m pytest -q
 | **Functionality** | Tool discovery chain, fingerprinting, function-weighted risk calculations, L1-L3 smoke tests, transactional APT install with automated rollback. | `esim_tm/discovery.py`<br/>`esim_tm/health.py`<br/>`esim_tm/transaction.py`<br/>`esim_tm/updates.py`<br/>`esim_tm/smoke/` |
 | **Design** | Clean separation of concerns across 8 distinct layers; state machine architecture (`SNAPSHOT -> PREFLIGHT -> APPLY -> VERIFY -> COMMIT / ROLLBACK`); polymorphic package adapters. | `docs/DESIGN.md`<br/>`esim_tm/adapters/base.py`<br/>`esim_tm/transaction.py` |
 | **Documentation** | Thorough technical design specification, step-by-step demonstration walkthrough, and structured CLI help with usage examples. | `README.md`<br/>`docs/DESIGN.md`<br/>`docs/DEMO.md` |
-| **Creativity** | Function-centric weighting concept, privacy-preserving fingerprinting engine, and parametric static SVG/HTML watchmaker dial visualization. | `esim_tm/gears.py`<br/>`esim_tm/functions.py`<br/>`esim_tm/fingerprint.py` |
+| **Creativity** | Function-centric weighting concept, privacy-preserving fingerprinting engine, parametric static SVG watchmaker dial (`doctor --gears`), and precision mechanical watch UI (`docs/index.html` / `python -m esim_tm ui`). | `esim_tm/gears.py`<br/>`esim_tm/functions.py`<br/>`esim_tm/fingerprint.py`<br/>`docs/index.html` |
 | **Code Quality** | Standard library only; explicit type hints throughout; isolated test fixtures; zero tracebacks on expected operational errors. | `conftest.py`<br/>`esim_tm/cli.py`<br/>`tests/` |
 
 ---
@@ -400,6 +407,8 @@ fossee_eSim_automation5/
 
 ## 14. Related Documentation
 
+- Video Demonstration Walkthrough: [YouTube Video](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s)
+- Interactive Precision Watch Dashboard: [docs/index.html](docs/index.html)
 - Technical Architecture & Design Document: [docs/DESIGN.md](docs/DESIGN.md)
 - Step-by-Step 5-Minute Demonstration Guide: [docs/DEMO.md](docs/DEMO.md)
 

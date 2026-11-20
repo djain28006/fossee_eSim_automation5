@@ -131,3 +131,29 @@ def test_cli_match_and_risk_with_registry(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert isinstance(risk_data, list)
     tools = {r["tool"]: r for r in risk_data}
     assert "kicad" in tools
+
+
+def test_cli_ui_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Verify 'ui --no-browser' executes cleanly and supports --json output."""
+    dummy_html = tmp_path / "index.html"
+    dummy_html.write_text("<html><body>Watch</body></html>", encoding="utf-8")
+
+    # 1. Test ui --no-browser --json with custom out path
+    stdout_capture = StringIO()
+    monkeypatch.setattr("sys.stdout", stdout_capture)
+    exit_code = main(["ui", "--no-browser", "--json", "--no-live", "--out", str(dummy_html)])
+    assert exit_code == 0
+    data = json.loads(stdout_capture.getvalue())
+    assert data["status"] == "ok"
+    assert "url" in data
+    assert dummy_html.name in data["file"]
+
+    # 2. Test ui text output
+    stdout_capture_text = StringIO()
+    monkeypatch.setattr("sys.stdout", stdout_capture_text)
+    exit_code_text = main(["ui", "--no-browser", "--no-live", "--out", str(dummy_html)])
+    assert exit_code_text == 0
+    out_text = stdout_capture_text.getvalue()
+    assert "Precision Mechanical Watch UI" in out_text
+    assert "Dashboard File:" in out_text
+

@@ -706,6 +706,157 @@ def cmd_rollback(args: argparse.Namespace) -> int:
     return 0 if res.success else 1
 
 
+def cmd_ui(args: argparse.Namespace) -> int:
+    """Handle 'ui' command: launch interactive precision mechanical watch dashboard."""
+    import webbrowser
+
+    target_html = Path(getattr(args, "out", None) or "docs/index.html")
+    if not target_html.is_absolute():
+        target_html = Path.cwd() / target_html
+
+    # Check if we should generate live environment state
+    if not getattr(args, "no_live", False):
+        try:
+            settings = load_settings(args.config_dir)
+            tools_cfg = load_tools(args.config_dir, args.override)
+            overrides = load_user_override(args.override)
+            functions_cfg = load_functions(args.config_dir, tools_cfg)
+            mandatory_cfg = load_mandatory_config(args.config_dir, tools_cfg, functions_cfg)
+            matching_cfg = load_matching_config(args.config_dir)
+
+            selected = resolve_selected_functions(
+                cli_flag=args.functions,
+                overrides=overrides,
+                functions_cfg=functions_cfg,
+            )
+
+            discovery_results = discover_all_tools(tools_cfg, settings, overrides)
+            manifest = build_manifest(discovery_results)
+            fp = generate_fingerprint(manifest)
+
+            registry = load_registry(args.registry)
+            match_res = None
+            if registry:
+                match_res = match_environment(
+                    current_manifest=manifest,
+                    registry=registry,
+                    selected_functions=selected,
+                    matching_cfg=matching_cfg,
+                    settings_cfg=settings,
+                    functions_cfg=functions_cfg,
+                )
+
+            smoke_results = run_all_smoke_tests(
+                discovery_results=discovery_results,
+                tools_cfg=tools_cfg,
+                selected_functions=selected,
+                functions_cfg=functions_cfg,
+                settings_cfg=settings,
+            )
+
+            health_result = evaluate_system_health(
+                smoke_results=smoke_results,
+                selected_functions=selected,
+                mandatory_cfg=mandatory_cfg,
+                functions_cfg=functions_cfg,
+            )
+
+            ref_manifest = match_res.entry.get("manifest") if (match_res and match_res.entry) else None
+            risks_list = assess_environment_risks(
+                current_manifest=manifest,
+                reference_manifest=ref_manifest,
+                selected_functions=selected,
+                functions_cfg=functions_cfg,
+                settings_cfg=settings,
+                matching_cfg=matching_cfg,
+            )
+            risks_map = {r.tool: r for r in risks_list}
+
+            tools_state = {}
+            for t_name in ["ngspice", "kicad", "ghdl", "verilator", "python"]:
+                d_res = discovery_results.get(t_name)
+                s_res = smoke_results.get(t_name)
+                r_item = risks_map.get(t_name)
+
+                # Determine status
+                if not d_res or d_res.status == "not_installed":
+                    t_status = "MISSING"
+                elif s_res and s_res.overall == "FAIL":
+                    t_status = "BROKEN"
+                elif r_item and r_item.level in ("MEDIUM", "HIGH"):
+                    t_status = "DEGRADED"
+                else:
+                    t_status = "WORKING"
+
+                levels_dict = {lvl.level: lvl.status for lvl in s_res.levels} if s_res else {}
+                expected_ver = ref_manifest.get("tools", {}).get(t_name, "-") if ref_manifest else "-"
+                risk_val_str = f"{r_item.risk:.2f}" if (r_item and r_item.risk is not None) else "0.00"
+                risk_score_str = f"{r_item.level} ({risk_val_str})" if r_item else "LOW (0.00)"
+
+                tools_state[t_name] = {
+                    "status": t_status,
+                    "version": d_res.normalised_version if (d_res and d_res.normalised_version) else "not-installed",
+                    "expected": expected_ver,
+                    "path": d_res.path if (d_res and d_res.path) else "-",
+                    "source": d_res.source if (d_res and d_res.source) else "-",
+                    "l1": levels_dict.get("L1", "SKIPPED"),
+                    "l2": levels_dict.get("L2", "SKIPPED"),
+                    "l3": levels_dict.get("L3", "SKIPPED"),
+                    "l4": "SKIPPED",
+                    "risk": risk_score_str,
+                }
+
+                if tools_state[t_name]["l1"] == "FAIL":
+                    tools_state[t_name]["status"] = "MISSING"
+
+            match_text = match_res.status if match_res else "UNKNOWN"
+            if match_res and match_res.status == "EXACT_FOR_SELECTED":
+                match_text = "EXACT for selected functions"
+
+            workflows_state = {
+                fn: f_stat.status
+                for fn, f_stat in health_result.functions.items()
+            }
+
+            live_env_payload = {
+                "name": f"Current Machine ({manifest.get('os', 'Unknown')} {manifest.get('arch', '')})",
+                "shortId": fp.short_id,
+                "matchStatus": match_text,
+                "tools": tools_state,
+                "workflows": workflows_state,
+            }
+
+            live_js_path = target_html.parent / "live_env.js"
+            live_js_content = f"// Generated by esim-tm ui on {manifest.get('os')} {manifest.get('arch')}\nwindow.__LIVE_ESIM_ENV__ = {json.dumps(live_env_payload, indent=2)};\n"
+            live_js_path.parent.mkdir(parents=True, exist_ok=True)
+            live_js_path.write_text(live_js_content, encoding="utf-8")
+        except Exception as exc:
+            logger.warning("Could not gather live environment data for UI: %s", exc)
+
+    if not target_html.exists():
+        sys.stderr.write(f"Error: UI HTML file not found at {target_html}\n")
+        return 1
+
+    file_url = target_html.as_uri()
+
+    if args.json:
+        sys.stdout.write(json.dumps({"status": "ok", "url": file_url, "file": str(target_html)}) + "\n")
+    else:
+        sys.stdout.write("=" * 80 + "\n")
+        sys.stdout.write("  eSim Automated Tool Manager - Precision Mechanical Watch UI\n")
+        sys.stdout.write("=" * 80 + "\n")
+        sys.stdout.write(f"Dashboard File: {target_html}\n")
+        sys.stdout.write(f"Browser URL:    {file_url}\n")
+        sys.stdout.write("-" * 80 + "\n")
+
+    if not getattr(args, "no_browser", False):
+        if not args.json:
+            sys.stdout.write("Opening interactive mechanical watch dashboard in default browser...\n")
+        webbrowser.open(file_url)
+
+    return 0
+
+
 EPILOG = """Exit codes:
   0  Success / healthy / action completed
   1  Problem found / degraded or broken health / action refused
@@ -723,6 +874,9 @@ Examples:
 
   # 4. Install or pin ngspice with snapshot safety and automated verification:
   python3 -m esim_tm install ngspice --version 38 --yes
+
+  # 5. Launch interactive precision mechanical watch interface:
+  python3 -m esim_tm ui
 """
 
 
@@ -926,6 +1080,29 @@ def build_parser() -> argparse.ArgumentParser:
     parser_rollback.add_argument("--dry-run", action="store_true", help="Print planned commands without modifying system")
     parser_rollback.add_argument("--yes", "-y", action="store_true", help="Confirm execution without interactive prompt")
 
+    # ui subcommand
+    parser_ui = subparsers.add_parser(
+        "ui",
+        parents=[common],
+        help="Launch interactive precision mechanical watch dashboard in web browser",
+    )
+    parser_ui.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Do not automatically launch web browser",
+    )
+    parser_ui.add_argument(
+        "--out",
+        type=str,
+        default=None,
+        help="Path to the watch UI HTML file (default: docs/index.html)",
+    )
+    parser_ui.add_argument(
+        "--no-live",
+        action="store_true",
+        help="Skip live environment detection and use offline presets only",
+    )
+
     return parser
 
 
@@ -966,6 +1143,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_history(args)
         if args.command == "rollback":
             return cmd_rollback(args)
+        if args.command == "ui":
+            return cmd_ui(args)
         parser.print_help()
         return 1
     except Exception as exc:

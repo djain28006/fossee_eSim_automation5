@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eSim Automated Tool Manager — Precision Mechanical Watch & Architecture</title>
+  <meta name="description" content="Autonomous dependency discovery, compatibility verification, and precision horological health monitoring for eSim external EDA tools." />
+  
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #07090d;
+      --bg-surface: #0e1218;
+      --bg-card: #141822;
+      --bg-card-hover: #1a202d;
+      --gold-primary: #c5a059;
+      --gold-light: #e6ca7d;
+      --gold-dark: #8c6d3b;
+      --brass: #b08d57;
+      --brass-light: #d4b483;
+      --steel: #94a3b8;
+      --steel-bright: #e2e8f0;
+      --ruby: #d92662;
+      --ruby-dark: #881337;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --sapphire: #64748b;
+      --screw-blue: #1d4ed8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-gold: #e6ca7d;
+      --border-subtle: rgba(197, 160, 89, 0.2);
+      --border-bright: rgba(230, 202, 125, 0.45);
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(197, 160, 89, 0.08) 0%, transparent 60%),
+        radial-gradient(circle at 10% 30%, rgba(29, 78, 216, 0.04) 0%, transparent 40%),
+        radial-gradient(circle at 90% 70%, rgba(217, 38, 98, 0.04) 0%, transparent 40%);
+    }
+
+    /* Top Sticky Navigation */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(10, 13, 18, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--gold-light);
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      animation: spinGear 18s linear infinite;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 22px;
+      list-style: none;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s, text-shadow 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--gold-light);
+      text-shadow: 0 0 8px rgba(197, 160, 89, 0.4);
+    }
+
+    .nav-badge {
+      background: rgba(197, 160, 89, 0.12);
+      border: 1px solid var(--border-bright);
+      color: var(--gold-light);
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: var(--font-body);
+      border: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-primary));
+      color: #07090d;
+      box-shadow: 0 4px 14px rgba(197, 160, 89, 0.25);
+    }
+
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #f0dc9d, #d4af37);
+      box-shadow: 0 6px 20px rgba(197, 160, 89, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: rgba(20, 24, 34, 0.7);
+      color: var(--gold-light);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--border-bright);
+      background: rgba(197, 160, 89, 0.12);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Sections */
+    section {
+      padding: 80px 0;
+      position: relative;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 52px;
+    }
+
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--gold-light);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .section-desc {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 90px 0 60px 0;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(197, 160, 89, 0.1);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-light);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      margin-bottom: 24px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: 3.2rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #ffffff;
+      margin-bottom: 16px;
+      line-height: 1.2;
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      color: var(--gold-light);
+      font-style: italic;
+      margin-bottom: 22px;
+    }
+
+    .hero-text {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 740px;
+      margin: 0 auto 36px auto;
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .stat-item {
+      text-align: center;
+      border-right: 1px solid rgba(197, 160, 89, 0.15);
+    }
+
+    .stat-item:last-child {
+      border-right: none;
+    }
+
+    .stat-number {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    /* Cards & Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 28px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 28px;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      border-color: var(--border-bright);
+      background: var(--bg-card-hover);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .card-num {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      color: rgba(197, 160, 89, 0.25);
+      font-weight: 700;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: #ffffff;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-text {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    /* Interactive 8-Stage Architecture */
+    .arch-pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stage-node {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .stage-node:hover, .stage-node.active {
+      border-color: var(--gold-light);
+      background: rgba(197, 160, 89, 0.12);
+      box-shadow: 0 0 15px rgba(197, 160, 89, 0.25);
+    }
+
+    .stage-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--gold-light);
+      background: rgba(197, 160, 89, 0.15);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .stage-title {
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .arch-details-drawer {
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 26px;
+      margin-top: 20px;
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+    }
+
+    /* WATCH DASHBOARD SECTION */
+    .watch-section {
+      background: #090c10;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 80px 0;
+    }
+
+    .watch-dashboard-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .watch-stage {
+      background: #0c0f14;
+      border: 2px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 28px;
+      position: relative;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 0 12px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .watch-toolbar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 14px;
+      border-bottom: 1px solid rgba(197, 160, 89, 0.15);
+      padding-bottom: 14px;
+    }
+
+    .preset-selector-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preset-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--gold-light);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .preset-select {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .watch-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .watch-btn {
+      background: rgba(197, 160, 89, 0.12);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-light);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .watch-btn:hover {
+      border-color: var(--gold-light);
+      background: rgba(197, 160, 89, 0.25);
+    }
+
+    .watch-svg-container {
+      width: 100%;
+      max-width: 660px;
+      aspect-ratio: 1 / 1;
+      position: relative;
+    }
+
+    svg.watch-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Workflow Filter Pills */
+    .workflow-filters {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .wf-pill {
+      background: rgba(20, 24, 34, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-family: var(--font-display);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .wf-pill:hover, .wf-pill.active {
+      border-color: var(--gold-light);
+      color: #ffffff;
+      background: rgba(197, 160, 89, 0.2);
+      box-shadow: 0 0 10px rgba(197, 160, 89, 0.3);
+    }
+
+    /* Side Inspector Drawer (HUD) */
+    .watch-hud {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-title {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      color: #ffffff;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-family: var(--font-mono);
+    }
+
+    .hud-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(197, 160, 89, 0.15);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+    }
+
+    .hud-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .hud-label {
+      color: var(--text-muted);
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .weight-bars {
+      margin-top: 12px;
+    }
+
+    .w-bar-item {
+      margin-bottom: 8px;
+    }
+
+    .w-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      margin-bottom: 3px;
+    }
+
+    .w-bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .w-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+      border-radius: 3px;
+    }
+
+    /* Smoke Test Mini Table */
+    .smoke-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      margin-top: 8px;
+    }
+
+    .smoke-mini-table th, .smoke-mini-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      text-align: left;
+    }
+
+    .badge-pass {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .badge-fail {
+      color: var(--ruby);
+      font-weight: 700;
+    }
+
+    .badge-skip {
+      color: var(--sapphire);
+    }
+
+    /* SVG Animations */
+    @keyframes spinGearCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinGearCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes balanceWheelBeat {
+      0% { transform: rotate(0deg); }
+      25% { transform: rotate(32deg); }
+      50% { transform: rotate(0deg); }
+      75% { transform: rotate(-32deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @keyframes springPulse {
+      0%, 100% { transform: scale(1.0); }
+      50% { transform: scale(1.1); }
+    }
+
+    @keyframes jitterGear {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(1.8deg); }
+      40% { transform: rotate(-1.8deg); }
+      60% { transform: rotate(1deg); }
+      80% { transform: rotate(-1deg); }
+    }
+
+    .gear-rot-cw {
+      animation: spinGearCW 20s linear infinite;
+    }
+
+    .gear-rot-ccw {
+      animation: spinGearCCW 20s linear infinite;
+    }
+
+    .gear-degraded {
+      animation: jitterGear 2.5s ease-in-out infinite;
+    }
+
+    .gear-stopped {
+      animation: none !important;
+    }
+
+    .balance-wheel {
+      animation: balanceWheelBeat 1.2s ease-in-out infinite;
+      transform-origin: 500px 500px;
+    }
+
+    .hairspring {
+      animation: springPulse 1.2s ease-in-out infinite;
+      transform-origin: 500px 500px;
+    }
+
+    .interactive-gear, .interactive-wf {
+      cursor: pointer;
+      transition: filter 0.25s, opacity 0.25s;
+    }
+
+    .interactive-gear:hover {
+      filter: drop-shadow(0 0 10px rgba(230, 202, 125, 0.7));
+    }
+
+    .interactive-wf:hover {
+      filter: drop-shadow(0 0 12px rgba(197, 160, 89, 0.9));
+    }
+
+    /* Code Blocks */
+    .cli-box {
+      background: #090c10;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid rgba(197, 160, 89, 0.3);
+      color: var(--gold-light);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: rgba(197, 160, 89, 0.15);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 40px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      background: #06080b;
+    }
+
+    footer a {
+      color: var(--gold-light);
+      text-decoration: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .watch-dashboard-wrapper {
+        grid-template-columns: 1fr;
+      }
+      .hero-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .stat-item:nth-child(2) {
+        border-right: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .hero-title {
+        font-size: 2.2rem;
+      }
+      .nav-links {
+        display: none;
+      }
+      .hero-stats {
+        grid-template-columns: 1fr;
+      }
+      .stat-item {
+        border-right: none;
+        border-bottom: 1px solid rgba(197, 160, 89, 0.15);
+        padding-bottom: 12px;
+      }
+      .stat-item:last-child {
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Sticky Navigation Bar -->
+  <nav class="navbar">
+    <a href="#" class="brand">
+      <svg class="brand-icon" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#c5a059" stroke-width="4" stroke-dasharray="8 4"/>
+        <circle cx="50" cy="50" r="28" fill="#141822" stroke="#e6ca7d" stroke-width="2"/>
+        <circle cx="50" cy="50" r="8" fill="#d92662" stroke="#b08d57" stroke-width="2"/>
+      </svg>
+      <span>esim-tm</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#solution">Architecture</a></li>
+      <li><a href="#watch">Precision Watch</a></li>
+      <li><a href="#deep-dive">Deep Dive</a></li>
+      <li><a href="#docs">Documentation</a></li>
+      <li><a href="https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s" target="_blank" rel="noopener" style="color: #f59e0b;">Video Demo ↗</a></li>
+      <li><a href="https://github.com/djain28006/fossee_eSim_automation5" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
+    <div class="nav-badge">FOSSEE Task 5 • Screening</div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <span>eSim Semester Long Internship 2026 • Screening Task 5</span>
+      </div>
+      <h1 class="hero-title">Automated Tool Manager for eSim</h1>
+      <p class="hero-subtitle">The Precision Dependency Watch for Electronic Design Automation</p>
+      <p class="hero-text">
+        eSim coordinates an interlocking constellation of external EDA dependencies—Ngspice, KiCad, GHDL, Verilator, and Python. 
+        <code>esim-tm</code> brings horological precision to dependency management: deterministic SHA-256 environment fingerprinting, function-centric risk weighting, multi-level health verification, and transactional rollback safety.
+      </p>
+      <div class="hero-actions">
+        <a href="#watch" class="btn btn-gold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Launch Interactive Watch
+        </a>
+        <a href="#solution" class="btn btn-outline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          8-Stage Core Engine
+        </a>
+        <a href="https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s" target="_blank" rel="noopener" class="btn btn-outline" style="border-color: rgba(245, 158, 11, 0.5); color: #f59e0b;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          Watch Video Walkthrough
+        </a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-number">5</div>
+          <div class="stat-label">EDA Dependencies</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">L1–L4</div>
+          <div class="stat-label">Smoke Test Tiers</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">100%</div>
+          <div class="stat-label">Deterministic Verification</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">Zero</div>
+          <div class="stat-label">External Production PIP Deps</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Problem Statement Section -->
+  <section id="problem">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">The Fragile Watch</span>
+        <h2 class="section-title">The 6 Foundational EDA Toolchain Gaps</h2>
+        <p class="section-desc">Managing decoupled open-source engineering packages manually results in silent simulation errors and broken lab environments.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-num">01</div>
+          <h3 class="card-title">No Source of Truth</h3>
+          <p class="card-text">External tools (Ngspice, KiCad, GHDL) are installed via varied PPAs, manual tarballs, or distro packages without unified version tracking.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">02</div>
+          <h3 class="card-title">Silent Version Drift</h3>
+          <p class="card-text">Subtle syntax discrepancies between tool revisions (e.g. Ngspice 36 vs 38) cause netlists that simulate on instructor machines to fail on student laptops.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">03</div>
+          <h3 class="card-title">Pre-Flight Blindness</h3>
+          <p class="card-text">Standard system updates overwrite libraries without assessing functional impact or capturing safety snapshots for rollback.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">04</div>
+          <h3 class="card-title">Presence != Functionality</h3>
+          <p class="card-text">An executable file located on <code>$PATH</code> may segfault due to missing runtime libraries. Simple existence checks are insufficient.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">05</div>
+          <h3 class="card-title">Interdependent Cascades</h3>
+          <p class="card-text">Modifying one tool (e.g. KiCad) unexpectedly breaks downstream netlist conversion or Python subcircuit parsing scripts.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">06</div>
+          <h3 class="card-title">Fragile Shell Scripts</h3>
+          <p class="card-text">Ad-hoc shell installers break across distributions and operating systems, creating high maintenance overhead.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Solution & Architecture Section -->
+  <section id="solution" style="background: var(--bg-surface); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">The Precision Mechanism</span>
+        <h2 class="section-title">The 8-Stage Deterministic Engine</h2>
+        <p class="section-desc">Click any stage in the pipeline below to inspect its operational role, inputs, outputs, and backing Python module.</p>
+      </div>
+
+      <div class="arch-pipeline">
+        <div class="stage-node active" onclick="selectStage(1)">
+          <div class="stage-badge">STAGE 1</div>
+          <div class="stage-title">Environment Detector</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(2)">
+          <div class="stage-badge">STAGE 2</div>
+          <div class="stage-title">Tool Discovery (7-Step)</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(3)">
+          <div class="stage-badge">STAGE 3</div>
+          <div class="stage-title">Manifest Builder</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(4)">
+          <div class="stage-badge">STAGE 4</div>
+          <div class="stage-title">Fingerprint Engine</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(5)">
+          <div class="stage-badge">STAGE 5</div>
+          <div class="stage-title">Compatibility Engine</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(6)">
+          <div class="stage-badge">STAGE 6</div>
+          <div class="stage-title">Smoke Test Runner</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(7)">
+          <div class="stage-badge">STAGE 7</div>
+          <div class="stage-title">Health & Risk Engine</div>
+        </div>
+        <div class="stage-node" onclick="selectStage(8)">
+          <div class="stage-badge">STAGE 8</div>
+          <div class="stage-title">Report & State Machine</div>
+        </div>
+      </div>
+
+      <div class="arch-details-drawer" id="stageDrawer">
+        <div style="flex: 1;">
+          <h3 class="card-title" id="stageTitle">Stage 1: Environment Detector</h3>
+          <p class="card-text" id="stageDesc" style="margin-bottom: 14px;">
+            Extracts normalized OS metadata (distro, kernel, architecture), Python runtime version, and eSim installation signatures without collecting private hostnames or user paths.
+          </p>
+          <div class="hud-row"><span class="hud-label">Backing Module:</span> <span class="hud-val" id="stageModule">esim_tm/manifest.py</span></div>
+          <div class="hud-row"><span class="hud-label">Inputs:</span> <span class="hud-val" id="stageInputs">System platform, sys.version, eSim config</span></div>
+          <div class="hud-row"><span class="hud-label">Outputs:</span> <span class="hud-val" id="stageOutputs">Normalized environment metadata dict</span></div>
+        </div>
+        <div style="text-align: right; min-width: 200px;">
+          <a href="architecture.png" target="_blank" class="btn btn-outline" style="font-size: 0.8rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            View Full Architecture PNG
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE PRECISION MECHANICAL WATCH DASHBOARD -->
+  <section id="watch" class="watch-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Interactive Live Horology</span>
+        <h2 class="section-title">The Precision Dependency Watch</h2>
+        <p class="section-desc">eSim as the central mainspring hub. External tools as interlocking gears. Workflows as the outer dial. Visual anomalies indicate real functional regressions.</p>
+      </div>
+
+      <div class="watch-dashboard-wrapper">
+        <!-- Main Watch Area -->
+        <div class="watch-stage">
+          <div class="watch-toolbar">
+            <div class="preset-selector-group">
+              <span class="preset-label">Demonstration Presets:</span>
+              <select class="preset-select" id="presetSelect" onchange="switchPreset(this.value)">
+                <option value="preset_golden">1. Golden State (All Pass - 100% Healthy)</option>
+                <option value="preset_analog">2. Analog Lab Setup (Ngspice + Python Only)</option>
+                <option value="preset_drift">3. KiCad Version Drift (PCB Degraded)</option>
+                <option value="preset_crash">4. Simulation Netlist Segfault (Ngspice Jammed)</option>
+                <option value="preset_current">5. Current Local Environment (Detected Machine)</option>
+              </select>
+            </div>
+            <div class="watch-actions">
+              <button class="watch-btn" id="animToggleBtn" onclick="toggleAnimation()">Pause Gears</button>
+              <button class="watch-btn" id="soundToggleBtn" onclick="toggleSound()">Enable Sound</button>
+            </div>
+          </div>
+
+          <!-- THE WATCH SVG (1000x1000) -->
+          <div class="watch-svg-container">
+            <svg class="watch-svg" viewBox="0 0 1000 1000" id="watchSvg">
+              <defs>
+                <!-- Metallic Gold Gradient -->
+                <radialGradient id="grad-gold" cx="40%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#f5e6b8"/>
+                  <stop offset="50%" stop-color="#c5a059"/>
+                  <stop offset="100%" stop-color="#785928"/>
+                </radialGradient>
+
+                <!-- Brushed Steel Gradient -->
+                <radialGradient id="grad-steel" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="45%" stop-color="#cbd5e1"/>
+                  <stop offset="85%" stop-color="#64748b"/>
+                  <stop offset="100%" stop-color="#334155"/>
+                </radialGradient>
+
+                <!-- Dark Mainplate Dial Gradient -->
+                <radialGradient id="grad-dial-plate" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#181d26"/>
+                  <stop offset="70%" stop-color="#0f1218"/>
+                  <stop offset="100%" stop-color="#07090c"/>
+                </radialGradient>
+
+                <!-- Ruby Jewel Radial Gradient -->
+                <radialGradient id="grad-ruby" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#fda4af"/>
+                  <stop offset="40%" stop-color="#e11d48"/>
+                  <stop offset="85%" stop-color="#881337"/>
+                  <stop offset="100%" stop-color="#4c0519"/>
+                </radialGradient>
+
+                <!-- Emerald Jewel Radial Gradient -->
+                <radialGradient id="grad-emerald" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#a7f3d0"/>
+                  <stop offset="40%" stop-color="#10b981"/>
+                  <stop offset="85%" stop-color="#065f46"/>
+                  <stop offset="100%" stop-color="#022c22"/>
+                </radialGradient>
+
+                <!-- Amber Jewel Radial Gradient -->
+                <radialGradient id="grad-amber" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#fde68a"/>
+                  <stop offset="40%" stop-color="#f59e0b"/>
+                  <stop offset="85%" stop-color="#92400e"/>
+                  <stop offset="100%" stop-color="#451a03"/>
+                </radialGradient>
+
+                <!-- Red Hatch Pattern for Jammed Gears -->
+                <pattern id="jammed-hatch" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                  <line x1="0" y1="0" x2="0" y2="10" stroke="#ef4444" stroke-width="2.5" opacity="0.75" />
+                </pattern>
+
+                <!-- Circular Perlage Pattern for Horological Movement Baseplate -->
+                <pattern id="perlage-pattern" width="30" height="30" patternUnits="userSpaceOnUse">
+                  <circle cx="15" cy="15" r="14" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1.2"/>
+                  <circle cx="0" cy="0" r="14" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1.2"/>
+                  <circle cx="30" cy="0" r="14" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1.2"/>
+                </pattern>
+              </defs>
+
+              <!-- 1. Dial Mainplate Base -->
+              <circle cx="500" cy="500" r="488" fill="url(#grad-dial-plate)" stroke="#c5a059" stroke-width="5"/>
+              <circle cx="500" cy="500" r="488" fill="url(#perlage-pattern)"/>
+              <circle cx="500" cy="500" r="474" fill="none" stroke="#785928" stroke-width="1.5" stroke-dasharray="3,3"/>
+              <circle cx="500" cy="500" r="466" fill="none" stroke="#e6ca7d" stroke-width="1" opacity="0.5"/>
+
+              <!-- Minute Chapter Ticks & Horological Fasteners -->
+              <!-- Outer Screws at Hours (12, 1, 2, ... 11) -->
+              <g id="dial-screws">
+                <!-- Screws populated via JS or math -->
+              </g>
+
+              <!-- 2. FUNCTION-CENTRIC OUTER DIAL ARCS (USP) -->
+              <!-- Workflow Arc 1: Analog Simulation (Top-Right: 315 deg to 45 deg) -->
+              <path id="wf-arc-analog" class="interactive-wf" d="" fill="rgba(197, 160, 89, 0.12)" stroke="#c5a059" stroke-width="2" onclick="selectWorkflow('analog_simulation')"/>
+              <!-- Workflow Arc 2: Digital Simulation (Bottom-Right: 45 deg to 135 deg) -->
+              <path id="wf-arc-digital" class="interactive-wf" d="" fill="rgba(197, 160, 89, 0.12)" stroke="#c5a059" stroke-width="2" onclick="selectWorkflow('digital_simulation')"/>
+              <!-- Workflow Arc 3: Schematic Capture (Bottom-Left: 135 deg to 225 deg) -->
+              <path id="wf-arc-schematic" class="interactive-wf" d="" fill="rgba(197, 160, 89, 0.12)" stroke="#c5a059" stroke-width="2" onclick="selectWorkflow('schematic_capture')"/>
+              <!-- Workflow Arc 4: PCB Design (Top-Left: 225 deg to 315 deg) -->
+              <path id="wf-arc-pcb" class="interactive-wf" d="" fill="rgba(197, 160, 89, 0.12)" stroke="#c5a059" stroke-width="2" onclick="selectWorkflow('pcb_design')"/>
+
+              <!-- Workflow Engraved Labels & Status Jewels -->
+              <g id="wf-labels-group"></g>
+
+              <!-- 3. TRANSMISSION LINKAGE LINES (Active Workflow to Dependencies) -->
+              <g id="transmission-linkages"></g>
+
+              <!-- 4. INTERNAL CHASSIS BRIDGES & ARMS -->
+              <path d="M 500 500 L 500 215 M 500 500 L 771 412 M 500 500 L 667 730 M 500 500 L 332 730 M 500 500 L 228 412" 
+                    stroke="#5b4a33" stroke-width="2.5" stroke-dasharray="6,6" opacity="0.6"/>
+
+              <!-- 5. FIVE EXTERNAL DEPENDENCY GEARS -->
+              <!-- Rendered with teeth, circular graining, screwed chaton, and blued screws -->
+              <g id="gears-container"></g>
+
+              <!-- 6. CENTRAL MAINSPRING HUB — eSim Core Engine -->
+              <g id="esim-hub" class="interactive-gear" onclick="selectHub()">
+                <!-- Outer Brass Bevel Ring -->
+                <circle cx="500" cy="500" r="92" fill="url(#grad-gold)" stroke="#5b4a33" stroke-width="3"/>
+                <!-- Sunburst Engine Turned Inner Core -->
+                <circle cx="500" cy="500" r="82" fill="#121620" stroke="#e6ca7d" stroke-width="1.8"/>
+                
+                <!-- Rotating Escapement Balance Wheel with Rim Screws -->
+                <g class="balance-wheel" id="hubBalance">
+                  <circle cx="500" cy="500" r="66" fill="none" stroke="#d4af37" stroke-width="3" opacity="0.75"/>
+                  <line x1="500" y1="434" x2="500" y2="566" stroke="#d4af37" stroke-width="2.5"/>
+                  <line x1="434" y1="500" x2="566" y2="500" stroke="#d4af37" stroke-width="2.5"/>
+                  <!-- Rim Screws -->
+                  <circle cx="500" cy="436" r="2.2" fill="#1d4ed8"/>
+                  <circle cx="500" cy="564" r="2.2" fill="#1d4ed8"/>
+                  <circle cx="436" cy="500" r="2.2" fill="#1d4ed8"/>
+                  <circle cx="564" cy="500" r="2.2" fill="#1d4ed8"/>
+                </g>
+
+                <!-- Pulsating Spiral Hairspring in Center -->
+                <g class="hairspring">
+                  <path d="M 500 500 m -4,0 a 4,4 0 1,0 8,0 a 8,8 0 1,0 -16,0 a 12,12 0 1,0 24,0 a 16,16 0 1,0 -32,0" 
+                        fill="none" stroke="#60a5fa" stroke-width="1" opacity="0.65"/>
+                </g>
+
+                <!-- Center Golden Hub Plate -->
+                <circle cx="500" cy="500" r="42" fill="url(#grad-gold)" stroke="#3b2b15" stroke-width="1.5"/>
+                
+                <!-- Text Inscriptions -->
+                <text x="500" y="492" text-anchor="middle" font-family="'Cinzel', Georgia, serif" font-size="13" font-weight="bold" fill="#07090d">eSim</text>
+                <text x="500" y="504" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="7.5" font-weight="bold" fill="#07090d" id="hubShortId">fadfa7fa</text>
+                <text x="500" y="515" text-anchor="middle" font-family="'Cinzel', Georgia, serif" font-size="7" font-style="italic" fill="#3b2b15" id="hubMatchStatus">EXACT</text>
+
+                <!-- Center Pivot Ruby Jewel & Screwed Chaton -->
+                <circle cx="500" cy="500" r="8" fill="url(#grad-ruby)" stroke="#4c0519" stroke-width="1"/>
+                <circle cx="500" cy="500" r="2" fill="#1e1b4b" opacity="0.9"/>
+              </g>
+
+              <!-- Dial Outer Calibration Signature -->
+              <text x="500" y="942" text-anchor="middle" font-family="'Cinzel', serif" font-size="8.5" fill="#8c6d3b" letter-spacing="1">
+                FOSSEE • MECHANICAL DEPENDENCY WATCH • TASK 5
+              </text>
+            </svg>
+          </div>
+
+          <!-- Workflow Pills Filter -->
+          <div class="workflow-filters">
+            <button class="wf-pill active" onclick="selectWorkflow('all')">All Workflows</button>
+            <button class="wf-pill" onclick="selectWorkflow('analog_simulation')">Analog Simulation (0.50)</button>
+            <button class="wf-pill" onclick="selectWorkflow('digital_simulation')">Digital Simulation (0.40)</button>
+            <button class="wf-pill" onclick="selectWorkflow('schematic_capture')">Schematic Capture (0.70)</button>
+            <button class="wf-pill" onclick="selectWorkflow('pcb_design')">PCB Design (0.90)</button>
+          </div>
+        </div>
+
+        <!-- Side Inspector Drawer / HUD -->
+        <div class="watch-hud">
+          <div class="hud-title">
+            <span id="hudEntityName">Workflow: PCB Design</span>
+            <span class="nav-badge" id="hudEntityBadge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: #10b981;">WORKING</span>
+          </div>
+          <div class="hud-subtitle" id="hudEntitySubtitle">Inspection details and functional contribution</div>
+
+          <!-- Dynamic Inspection Card -->
+          <div class="hud-card" id="hudCard1">
+            <div class="hud-row"><span class="hud-label">Dominant Dependency:</span> <span class="hud-val" id="hudDominantTool">KiCad (Weight: 0.90)</span></div>
+            <div class="hud-row"><span class="hud-label">Secondary Dependency:</span> <span class="hud-val" id="hudSecondaryTool">Python (Weight: 0.10)</span></div>
+            <div class="hud-row"><span class="hud-label">Mandatory Dependencies:</span> <span class="hud-val" id="hudMandatoryTools">kicad</span></div>
+            <div class="hud-row"><span class="hud-label">Impact Risk Tier:</span> <span class="hud-val" id="hudRiskTier" style="color: var(--emerald);">LOW (0.00)</span></div>
+          </div>
+
+          <!-- Configured Weight Breakdown -->
+          <div class="hud-card" id="hudCard2">
+            <div style="font-family: var(--font-display); font-size: 0.9rem; color: #ffffff; margin-bottom: 8px;">Configured Weight Matrix</div>
+            <div class="weight-bars" id="weightBarsContainer">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Tool Smoke Test or Workflow Problems -->
+          <div class="hud-card" id="hudCard3">
+            <div style="font-family: var(--font-display); font-size: 0.9rem; color: #ffffff; margin-bottom: 8px;" id="hudCard3Title">Diagnostic Assessment</div>
+            <div id="hudCard3Content" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
+              All mandatory tools for this workflow passed L1-L3 validation checks. KiCad schematic capture and pcbnew layout routing engines are synchronized.
+            </div>
+          </div>
+
+          <!-- Remedial Command Box -->
+          <div id="remediationBox" style="display: none;">
+            <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--gold-light); text-transform: uppercase;">Suggested Remediation</div>
+            <div class="cli-box">
+              <span id="remediationCmd" style="font-size: 0.82rem; color: var(--emerald);">sudo apt install ngspice</span>
+              <button class="copy-btn" onclick="copyText(document.getElementById('remediationCmd').innerText)">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Technical Deep Dive Section -->
+  <section id="deep-dive">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Mathematical Rigor</span>
+        <h2 class="section-title">Function-Centric Weighting System (USP)</h2>
+        <p class="section-desc">Why universal compatibility scores fail, and how modular EDA toolchains demand function-weighted risk calculations.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Configured Function–Tool Weight Matrix</h3>
+          <p class="card-text" style="margin-bottom: 16px;">
+            In modular EDA, dependencies do not have uniform importance. While KiCad failure halts PCB Design immediately (weight 0.90), it does not disrupt an Ngspice analog simulation.
+          </p>
+          <div style="overflow-x: auto;">
+            <table class="smoke-mini-table">
+              <thead>
+                <tr>
+                  <th>eSim Workflow</th>
+                  <th>Ngspice</th>
+                  <th>KiCad</th>
+                  <th>GHDL</th>
+                  <th>Verilator</th>
+                  <th>Python</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Analog Simulation</td><td class="badge-pass">0.50</td><td>0.20</td><td>—</td><td>—</td><td>0.30</td></tr>
+                <tr><td>Digital Simulation</td><td>—</td><td>—</td><td class="badge-pass">0.40</td><td class="badge-pass">0.40</td><td>0.20</td></tr>
+                <tr><td>Schematic Capture</td><td>—</td><td class="badge-pass">0.70</td><td>—</td><td>—</td><td>0.30</td></tr>
+                <tr><td>PCB Design</td><td>—</td><td class="badge-pass">0.90</td><td>—</td><td>—</td><td>0.10</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size: 0.78rem; color: #8c6d3b; margin-top: 10px; font-style: italic;">
+            * Configured in config/functions.toml (each row sums to 1.0). Placeholders to be validated with the eSim repository.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Functional Risk Formula & Worked Example</h3>
+          <p class="card-text">
+            Per-tool functional risk is normalized across active workflows $F$:
+          </p>
+          <div class="cli-box" style="margin: 12px 0; justify-content: center; font-size: 0.95rem; color: var(--gold-light);">
+            risk(tool) = &sum; [usage(f) &times; weight(f, tool) &times; mismatch(tool)] / &sum; [usage(f) &times; weight(f, tool)]
+          </div>
+          <p class="card-text" style="font-size: 0.88rem; line-height: 1.6;">
+            <strong>Worked Example (giving 0.50):</strong><br/>
+            User selects <code>pcb_design</code> and <code>analog_simulation</code> with equal usage (1.0).<br/>
+            KiCad weights: pcb_design = 0.90, analog_simulation = 0.30.<br/>
+            KiCad version mismatch: Installed v8.0 vs Reference v8.1 (minor drift &implies; mismatch = 0.50).<br/>
+            <code>risk = (1.0&times;0.90&times;0.50 + 1.0&times;0.30&times;0.50) / (1.0&times;0.90 + 1.0&times;0.30) = 0.60 / 1.20 = 0.50</code><br/>
+            Categorized as <strong>MEDIUM</strong> risk ($0.29 < 0.50 \le 0.59$).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Documentation & CLI Guide Section -->
+  <section id="docs" style="background: var(--bg-surface); border-top: 1px solid var(--border-subtle);">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Evaluator Runbook</span>
+        <h2 class="section-title">CLI Quickstart & Command Reference</h2>
+        <p class="section-desc">Run standalone subcommands from the repository root. Built strictly with the Python standard library.</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 32px;">
+        <div class="card">
+          <h3 class="card-title">1. Tool Discovery & Status</h3>
+          <p class="card-text">Executes the 7-stage search chain across PATH, standard dirs, and package managers:</p>
+          <div class="cli-box">
+            <code>python3 -m esim_tm discover</code>
+            <button class="copy-btn" onclick="copyText('python3 -m esim_tm discover')">Copy</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">2. SHA-256 Fingerprint Calculation</h3>
+          <p class="card-text">Computes canonical anonymized SHA-256 hash and human-readable environment ID:</p>
+          <div class="cli-box">
+            <code>python3 -m esim_tm fingerprint</code>
+            <button class="copy-btn" onclick="copyText('python3 -m esim_tm fingerprint')">Copy</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">3. Comprehensive Health Diagnosis</h3>
+          <p class="card-text">Executes L1-L3 smoke tests, checks mandatory tools, and verifies health:</p>
+          <div class="cli-box">
+            <code>python3 -m esim_tm doctor --functions analog_simulation</code>
+            <button class="copy-btn" onclick="copyText('python3 -m esim_tm doctor --functions analog_simulation')">Copy</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">4. Generate Static Watch-Face Dial</h3>
+          <p class="card-text">Renders a single self-contained static HTML dial report with inline SVG:</p>
+          <div class="cli-box">
+            <code>python3 -m esim_tm doctor --gears</code>
+            <button class="copy-btn" onclick="copyText('python3 -m esim_tm doctor --gears')">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Honest Limitations Table -->
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom: 16px;">Honest Implementation Boundaries</h3>
+        <table class="smoke-mini-table">
+          <thead>
+            <tr>
+              <th>Subsystem</th>
+              <th>Supported Execution Scope</th>
+              <th>Platform Boundary / Reality Check</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Package Management</td>
+              <td>Live APT (install, verify, rollback)</td>
+              <td>Windows Chocolatey and macOS Homebrew adapters provide command generation & dry-run only.</td>
+            </tr>
+            <tr>
+              <td>Smoke Testing</td>
+              <td>L1 (Presence), L2 (Launch), L3 (Functional)</td>
+              <td>L4 (Full eSim integration check) is a stub and intentionally reported as SKIPPED.</td>
+            </tr>
+            <tr>
+              <td>Compatibility Registry</td>
+              <td>Local <code>data/compat.json</code> matching</td>
+              <td>Verified entries reflect environments produced on the author's Ubuntu 22.04 Docker machine.</td>
+            </tr>
+            <tr>
+              <td>Online Deployment</td>
+              <td>Client-side static showcase only</td>
+              <td>The public website cannot and does not execute remote commands on visitor machines.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about">
+    <div class="container" style="text-align: center;">
+      <span class="section-eyebrow">Academic Submission</span>
+      <h2 class="section-title">About the Project</h2>
+      <p class="section-desc" style="margin-bottom: 30px;">
+        Developed as part of the screening evaluation for the <strong>eSim Semester Long Internship - Autumn 2026 (Task 5: Automated Tool Manager)</strong> under <strong>FOSSEE, IIT Bombay</strong>.
+      </p>
+      <div class="hero-stats" style="max-width: 720px; grid-template-columns: repeat(3, 1fr);">
+        <div class="stat-item">
+          <div class="stat-label">Candidate</div>
+          <div class="stat-number" style="font-size: 1.15rem; color: #ffffff;">Danish Sanjay Jain</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Institution</div>
+          <div class="stat-number" style="font-size: 1.15rem; color: #ffffff;">SVKM's DJSCE</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Date</div>
+          <div class="stat-number" style="font-size: 1.15rem; color: #ffffff;">November 2026</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p style="margin-bottom: 8px;">
+        eSim Automated Tool Manager (<code>esim-tm</code>) • Standard Library Python 3.10+ • Zero External PIP Dependencies
+      </p>
+      <p style="font-size: 0.8rem; color: #64748b;">
+        Developed for <a href="https://esim.fossee.in/" target="_blank" rel="noopener">eSim (FOSSEE, IIT Bombay)</a>. 
+        Acknowledging the open-source communities of Ngspice, KiCad, GHDL, Verilator, and Python.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Optional live environment data generated by 'python -m esim_tm ui' -->
+  <script src="live_env.js"></script>
+
+  <!-- JAVASCRIPT HOROLOGY RUNTIME -->
+  <script>
+    // Geometry Data
+    const ORBIT_R = 285.0;
+    const CX = 500.0;
+    const CY = 500.0;
+
+    const GEARS_CONFIG = [
+      { tool: "ngspice", label: "Ngspice", role: "Analog Simulation", angle: -90, r: 54, teeth: 16, depth: 9, speed: 18, dir: "cw" },
+      { tool: "kicad", label: "KiCad", role: "Schematic & PCB", angle: -18, r: 62, teeth: 20, depth: 9, speed: 22, dir: "ccw" },
+      { tool: "ghdl", label: "GHDL", role: "VHDL Compilation", angle: 54, r: 48, teeth: 14, depth: 8, speed: 16, dir: "cw" },
+      { tool: "verilator", label: "Verilator", role: "Verilog Simulation", angle: 126, r: 50, teeth: 15, depth: 8.5, speed: 17, dir: "ccw" },
+      { tool: "python", label: "Python", role: "Automation & Glue", angle: 198, r: 58, teeth: 18, depth: 9, speed: 20, dir: "cw" }
+    ];
+
+    // Compute coordinates
+    GEARS_CONFIG.forEach(g => {
+      const rad = (g.angle * Math.PI) / 180.0;
+      g.cx = CX + ORBIT_R * Math.cos(rad);
+      g.cy = CY + ORBIT_R * Math.sin(rad);
+    });
+
+    // Workflow Weight Definitions (from config/functions.toml)
+    const WORKFLOW_WEIGHTS = {
+      analog_simulation: { label: "Analog Simulation", dominant: "ngspice", weights: { ngspice: 0.50, kicad: 0.20, python: 0.30, ghdl: 0, verilator: 0 }, mandatory: ["ngspice", "python"] },
+      digital_simulation: { label: "Digital Simulation", dominant: "ghdl", weights: { ghdl: 0.40, verilator: 0.40, python: 0.20, ngspice: 0, kicad: 0 }, mandatory: ["ghdl", "python"] },
+      schematic_capture: { label: "Schematic Capture", dominant: "kicad", weights: { kicad: 0.70, python: 0.30, ngspice: 0, ghdl: 0, verilator: 0 }, mandatory: ["kicad", "python"] },
+      pcb_design: { label: "PCB Design", dominant: "kicad", weights: { kicad: 0.90, python: 0.10, ngspice: 0, ghdl: 0, verilator: 0 }, mandatory: ["kicad"] }
+    };
+
+    // 5 Comprehensive Realistic Presets
+    const PRESETS = {
+      preset_golden: {
+        name: "Golden State (All Pass)",
+        shortId: "11223344",
+        matchStatus: "EXACT",
+        tools: {
+          ngspice: { status: "WORKING", version: "38", expected: "38", path: "/usr/bin/ngspice", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          kicad: { status: "WORKING", version: "7.0.10", expected: "7.0.10", path: "/usr/bin/kicad", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          ghdl: { status: "WORKING", version: "2.0.0", expected: "2.0.0", path: "/usr/bin/ghdl", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          verilator: { status: "WORKING", version: "4.228", expected: "4.228", path: "/usr/bin/verilator", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          python: { status: "WORKING", version: "3.10.12", expected: "3.10.12", path: "/usr/bin/python3", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" }
+        },
+        workflows: {
+          analog_simulation: "WORKING",
+          digital_simulation: "WORKING",
+          schematic_capture: "WORKING",
+          pcb_design: "WORKING"
+        }
+      },
+      preset_analog: {
+        name: "Analog Lab Setup (Ubuntu 22.04)",
+        shortId: "fadfa7fa",
+        matchStatus: "EXACT for selected functions",
+        tools: {
+          ngspice: { status: "WORKING", version: "36", expected: "36", path: "/usr/bin/ngspice", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          python: { status: "WORKING", version: "3.10.12", expected: "3.10.12", path: "/usr/bin/python3", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          kicad: { status: "MISSING", version: "not-installed", expected: "7.0.10", path: "-", source: "-", l1: "FAIL", l2: "SKIPPED", l3: "SKIPPED", l4: "SKIPPED", risk: "BLOCKED (1.00)" },
+          ghdl: { status: "MISSING", version: "not-installed", expected: "2.0.0", path: "-", source: "-", l1: "FAIL", l2: "SKIPPED", l3: "SKIPPED", l4: "SKIPPED", risk: "BLOCKED (1.00)" },
+          verilator: { status: "MISSING", version: "not-installed", expected: "4.228", path: "-", source: "-", l1: "FAIL", l2: "SKIPPED", l3: "SKIPPED", l4: "SKIPPED", risk: "BLOCKED (1.00)" }
+        },
+        workflows: {
+          analog_simulation: "WORKING",
+          digital_simulation: "BROKEN",
+          schematic_capture: "BROKEN",
+          pcb_design: "BROKEN"
+        }
+      },
+      preset_drift: {
+        name: "KiCad Version Drift (PCB Degraded)",
+        shortId: "99aa88cc",
+        matchStatus: "CLOSE (dist: 0.185)",
+        tools: {
+          ngspice: { status: "WORKING", version: "38", expected: "38", path: "/usr/bin/ngspice", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          kicad: { status: "DEGRADED", version: "7.0.10", expected: "8.0.2", path: "/usr/bin/kicad", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "MEDIUM (0.45)" },
+          ghdl: { status: "WORKING", version: "2.0.0", expected: "2.0.0", path: "/usr/bin/ghdl", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          verilator: { status: "WORKING", version: "4.228", expected: "4.228", path: "/usr/bin/verilator", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          python: { status: "WORKING", version: "3.10.12", expected: "3.10.12", path: "/usr/bin/python3", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" }
+        },
+        workflows: {
+          analog_simulation: "WORKING",
+          digital_simulation: "WORKING",
+          schematic_capture: "DEGRADED",
+          pcb_design: "DEGRADED"
+        }
+      },
+      preset_crash: {
+        name: "Simulation Crash (Ngspice Segfault)",
+        shortId: "cc552211",
+        matchStatus: "UNKNOWN",
+        tools: {
+          ngspice: { status: "BROKEN", version: "36", expected: "38", path: "/usr/bin/ngspice", source: "which", l1: "PASS", l2: "PASS", l3: "FAIL", l4: "SKIPPED", risk: "HIGH (1.00)" },
+          kicad: { status: "WORKING", version: "7.0.10", expected: "7.0.10", path: "/usr/bin/kicad", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          ghdl: { status: "WORKING", version: "2.0.0", expected: "2.0.0", path: "/usr/bin/ghdl", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          verilator: { status: "WORKING", version: "4.228", expected: "4.228", path: "/usr/bin/verilator", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          python: { status: "WORKING", version: "3.10.12", expected: "3.10.12", path: "/usr/bin/python3", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" }
+        },
+        workflows: {
+          analog_simulation: "BROKEN",
+          digital_simulation: "WORKING",
+          schematic_capture: "WORKING",
+          pcb_design: "WORKING"
+        }
+      },
+      preset_current: {
+        name: "Current Local Environment",
+        shortId: "fadfa7fa",
+        matchStatus: "EXACT",
+        tools: {
+          ngspice: { status: "WORKING", version: "36", expected: "36", path: "/usr/bin/ngspice", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          python: { status: "WORKING", version: "3.10", expected: "3.10", path: "/usr/bin/python3", source: "which", l1: "PASS", l2: "PASS", l3: "PASS", l4: "SKIPPED", risk: "LOW (0.00)" },
+          kicad: { status: "MISSING", version: "not-installed", expected: "8.0", path: "-", source: "-", l1: "FAIL", l2: "SKIPPED", l3: "SKIPPED", l4: "SKIPPED", risk: "BLOCKED (1.00)" },
+          ghdl: { status: "MISSING", version: "not-installed", expected: "3.0", path: "-", source: "-", l1: "FAIL", l2: "SKIPPED", l3: "SKIPPED", l4: "SKIPPED", risk: "BLOCKED (1.00)" },
+          verilator: { status: "MISSING", version: "not-installed", expected: "4.228", path: "-", source: "-", l1: "FAIL", l2: "SKIPPED", l3: "SKIPPED", l4: "SKIPPED", risk: "BLOCKED (1.00)" }
+        },
+        workflows: {
+          analog_simulation: "WORKING",
+          digital_simulation: "BROKEN",
+          schematic_capture: "BROKEN",
+          pcb_design: "BROKEN"
+        }
+      }
+    };
+
+    // State Variables
+    let currentPresetKey = "preset_golden";
+    let activeWorkflow = "pcb_design";
+    let selectedTool = "kicad";
+    let isAnimated = true;
+    let audioContext = null;
+    let tickTimer = null;
+
+    // Helper: Gear Path Generator in Pure JS
+    function generateGearPathJS(cx, cy, radius, teeth, depth) {
+      const d_theta = (2.0 * Math.PI) / teeth;
+      const r_root = Math.max(8.0, radius - (depth / 2.0));
+      const r_tip = radius + (depth / 2.0);
+      const points = [];
+      for (let i = 0; i < teeth; i++) {
+        const t0 = i * d_theta;
+        const t1 = t0 + 0.22 * d_theta;
+        const t2 = t0 + 0.48 * d_theta;
+        const t3 = t0 + 0.70 * d_theta;
+        const t4 = (i + 1) * d_theta;
+        points.push([cx + r_root * Math.cos(t0), cy + r_root * Math.sin(t0)]);
+        points.push([cx + r_tip * Math.cos(t1), cy + r_tip * Math.sin(t1)]);
+        points.push([cx + r_tip * Math.cos(t2), cy + r_tip * Math.sin(t2)]);
+        points.push([cx + r_root * Math.cos(t3), cy + r_root * Math.sin(t3)]);
+        points.push([cx + r_root * Math.cos(t4), cy + r_root * Math.sin(t4)]);
+      }
+      return `M ${points[0][0].toFixed(2)},${points[0][1].toFixed(2)} ` + points.slice(1).map(p => `L ${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ") + " Z";
+    }
+
+    // Helper: Arc Path Generator
+    function generateArcPathJS(cx, cy, r_in, r_out, start_deg, end_deg) {
+      function p2c(r, deg) {
+        const rad = (deg * Math.PI) / 180.0;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      }
+      const s_out = p2c(r_out, start_deg);
+      const e_out = p2c(r_out, end_deg);
+      const s_in = p2c(r_in, end_deg);
+      const e_in = p2c(r_in, start_deg);
+      const large = (end_deg - start_deg) > 180 ? 1 : 0;
+      return `M ${s_out[0].toFixed(2)} ${s_out[1].toFixed(2)} A ${r_out} ${r_out} 0 ${large} 1 ${e_out[0].toFixed(2)} ${e_out[1].toFixed(2)} L ${s_in[0].toFixed(2)} ${s_in[1].toFixed(2)} A ${r_in} ${r_in} 0 ${large} 0 ${e_in[0].toFixed(2)} ${e_in[1].toFixed(2)} Z`;
+    }
+
+    // Build the Watch SVG Elements
+    function buildWatchSVG() {
+      // 1. Arc paths
+      document.getElementById("wf-arc-analog").setAttribute("d", generateArcPathJS(500, 500, 412, 464, 316, 44));
+      document.getElementById("wf-arc-digital").setAttribute("d", generateArcPathJS(500, 500, 412, 464, 46, 134));
+      document.getElementById("wf-arc-schematic").setAttribute("d", generateArcPathJS(500, 500, 412, 464, 136, 224));
+      document.getElementById("wf-arc-pcb").setAttribute("d", generateArcPathJS(500, 500, 412, 464, 226, 314));
+
+      // 2. Bezel Screws around the outer chapter ring
+      const screwsContainer = document.getElementById("dial-screws");
+      screwsContainer.innerHTML = "";
+      for (let deg = 0; deg < 360; deg += 30) {
+        const rad = (deg * Math.PI) / 180.0;
+        const sx = 500 + 478 * Math.cos(rad);
+        const sy = 500 + 478 * Math.sin(rad);
+        screwsContainer.innerHTML += `
+          <g class="blued-screw">
+            <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.2" fill="#1d4ed8" stroke="#090d16" stroke-width="0.8"/>
+            <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.2" fill="none" stroke="#60a5fa" stroke-width="0.4" opacity="0.6"/>
+            <line x1="${(sx - 3).toFixed(1)}" y1="${sy.toFixed(1)}" x2="${(sx + 3).toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#090d16" stroke-width="1.2"/>
+          </g>
+        `;
+      }
+
+      // 3. Workflow Labels & Status Jewels on Arcs
+      const wfLabelsGroup = document.getElementById("wf-labels-group");
+      const wfMeta = [
+        { id: "analog_simulation", name: "Analog Sim", x: 790, y: 220, jx: 740, jy: 215 },
+        { id: "digital_simulation", name: "Digital Sim", x: 790, y: 780, jx: 740, jy: 785 },
+        { id: "schematic_capture", name: "Schematic", x: 210, y: 780, jx: 260, jy: 785 },
+        { id: "pcb_design", name: "PCB Design", x: 210, y: 220, jx: 260, jy: 215 }
+      ];
+
+      wfLabelsGroup.innerHTML = "";
+      wfMeta.forEach(m => {
+        wfLabelsGroup.innerHTML += `
+          <g class="interactive-wf" onclick="selectWorkflow('${m.id}')">
+            <rect x="${m.x - 70}" y="${m.y - 18}" width="140" height="36" rx="6" fill="#10131a" stroke="#c5a059" stroke-width="1.2"/>
+            <circle id="wf-jewel-${m.id}" cx="${m.x - 52}" cy="${m.y}" r="6" fill="#10b981" stroke="#000" stroke-width="1"/>
+            <text x="${m.x + 8}" y="${m.y + 4}" text-anchor="middle" font-family="'Cinzel', serif" font-size="10.5" font-weight="bold" fill="#f8fafc">${m.name}</text>
+          </g>
+        `;
+      });
+
+      // 4. Build Gears
+      renderGears();
+    }
+
+    // Render 5 Gears with current preset state & weights
+    function renderGears() {
+      const container = document.getElementById("gears-container");
+      container.innerHTML = "";
+      const preset = PRESETS[currentPresetKey];
+      const activeWfData = activeWorkflow !== "all" ? WORKFLOW_WEIGHTS[activeWorkflow] : null;
+
+      GEARS_CONFIG.forEach(g => {
+        const toolState = preset.tools[g.tool] || { status: "WORKING", version: "38" };
+        let relWeight = 1.0;
+        let isDominant = false;
+
+        if (activeWfData) {
+          relWeight = activeWfData.weights[g.tool] || 0.0;
+          isDominant = (activeWfData.dominant === g.tool);
+        }
+
+        // Visual radius scaling based on workflow relevance
+        let scaleFactor = 1.0;
+        let opacity = 1.0;
+        if (activeWorkflow !== "all") {
+          if (relWeight > 0.4) {
+            scaleFactor = 1.25;
+          } else if (relWeight > 0.0) {
+            scaleFactor = 1.0;
+          } else {
+            scaleFactor = 0.72;
+            opacity = 0.32;
+          }
+        }
+
+        const effectiveR = g.r * scaleFactor;
+        const gearD = generateGearPathJS(g.cx, g.cy, effectiveR, g.teeth, g.depth * scaleFactor);
+
+        // Status Styling
+        let fillColor = g.tool === "ngspice" || g.tool === "verilator" ? "url(#grad-steel)" : "url(#grad-gold)";
+        let jewelColor = "#10b981"; // green
+        let rotClass = g.dir === "cw" ? "gear-rot-cw" : "gear-rot-ccw";
+
+        if (toolState.status === "BROKEN") {
+          fillColor = "url(#jammed-hatch)";
+          jewelColor = "#ef4444"; // red
+          rotClass = "gear-stopped";
+        } else if (toolState.status === "DEGRADED") {
+          jewelColor = "#f59e0b"; // amber
+          rotClass = "gear-degraded";
+        } else if (toolState.status === "MISSING") {
+          fillColor = "none";
+          jewelColor = "#64748b"; // grey
+          rotClass = "gear-stopped";
+        }
+
+        // Selected Reticle
+        const isSelected = (selectedTool === g.tool);
+        const selStroke = isSelected ? `stroke="#e6ca7d" stroke-width="3" stroke-dasharray="4,4"` : `stroke="#5b4a33" stroke-width="1.8"`;
+
+        container.innerHTML += `
+          <g id="gear-group-${g.tool}" class="interactive-gear" opacity="${opacity}" onclick="selectTool('${g.tool}')">
+            <!-- Rotating Gear Group -->
+            <g class="${rotClass}" style="transform-origin: ${g.cx.toFixed(1)}px ${g.cy.toFixed(1)}px;">
+              <!-- Outer Teeth -->
+              <path d="${gearD}" fill="${fillColor}" stroke="#1e180d" stroke-width="1.8"/>
+              <!-- Sunburst Inner Rim -->
+              <circle cx="${g.cx}" cy="${g.cy}" r="${effectiveR - 8}" fill="none" stroke="#e6ca7d" stroke-width="1.2" opacity="0.6"/>
+              <circle cx="${g.cx}" cy="${g.cy}" r="${effectiveR * 0.42}" fill="#10131a" stroke="#c5a059" stroke-width="1.5"/>
+            </g>
+
+            <!-- Static Chaton & Ruby Jewel Pivot (outside rotation group so reflection stays static) -->
+            <circle cx="${g.cx}" cy="${g.cy}" r="14" fill="#b08d57" stroke="#5b4a33" stroke-width="1.2"/>
+            <circle cx="${g.cx}" cy="${g.cy}" r="9" fill="${jewelColor}" stroke="#3b0717" stroke-width="1.2"/>
+            <circle cx="${g.cx}" cy="${g.cy}" r="3" fill="#090d16" opacity="0.8"/>
+
+            <!-- Selection Glow Ring if clicked -->
+            ${isSelected ? `<circle cx="${g.cx}" cy="${g.cy}" r="${effectiveR + 12}" fill="none" stroke="#e6ca7d" stroke-width="2.5" stroke-dasharray="6,4"/>` : ''}
+
+            <!-- Labels strictly horizontal below gear -->
+            <text x="${g.cx}" y="${g.cy + effectiveR + 18}" text-anchor="middle" font-family="'Cinzel', serif" font-size="13" font-weight="bold" fill="#ffffff">${g.label}</text>
+            <text x="${g.cx}" y="${g.cy + effectiveR + 32}" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#e6ca7d">v${toolState.version}</text>
+            <text x="${g.cx}" y="${g.cy + effectiveR + 45}" text-anchor="middle" font-family="'Cinzel', serif" font-size="9" font-weight="bold" fill="${jewelColor}">[${toolState.status}]</text>
+          </g>
+        `;
+      });
+
+      // Update transmission linkage arms
+      renderTransmissionLinkages();
+      // Update Hub Display
+      renderHubDisplay();
+      // Update HUD
+      updateHUD();
+    }
+
+    // Render Transmission Linkages between active workflow arc and relevant gears
+    function renderTransmissionLinkages() {
+      const container = document.getElementById("transmission-linkages");
+      container.innerHTML = "";
+      if (activeWorkflow === "all") return;
+
+      const wfData = WORKFLOW_WEIGHTS[activeWorkflow];
+      if (!wfData) return;
+
+      GEARS_CONFIG.forEach(g => {
+        const w = wfData.weights[g.tool] || 0.0;
+        if (w > 0) {
+          const strokeW = (w * 4.5).toFixed(1);
+          container.innerHTML += `
+            <line x1="500" y1="500" x2="${g.cx.toFixed(1)}" y2="${g.cy.toFixed(1)}" 
+                  stroke="#e6ca7d" stroke-width="${strokeW}" stroke-dasharray="8,6" opacity="0.8">
+              <animate attributeName="stroke-dashoffset" values="40;0" dur="1.8s" repeatCount="indefinite"/>
+            </line>
+          `;
+        }
+      });
+    }
+
+    // Update Central Hub Display
+    function renderHubDisplay() {
+      const preset = PRESETS[currentPresetKey];
+      document.getElementById("hubShortId").textContent = preset.shortId;
+      document.getElementById("hubMatchStatus").textContent = preset.matchStatus;
+
+      // Update workflow arc jewels
+      Object.keys(WORKFLOW_WEIGHTS).forEach(wfKey => {
+        const st = preset.workflows[wfKey] || "WORKING";
+        const jEl = document.getElementById(`wf-jewel-${wfKey}`);
+        if (jEl) {
+          if (st === "WORKING") jEl.setAttribute("fill", "#10b981");
+          else if (st === "DEGRADED") jEl.setAttribute("fill", "#f59e0b");
+          else jEl.setAttribute("fill", "#ef4444");
+        }
+      });
+    }
+
+    // Update HUD Cards based on Selected Workflow or Tool
+    function updateHUD() {
+      const preset = PRESETS[currentPresetKey];
+
+      if (selectedTool) {
+        const tState = preset.tools[selectedTool] || { status: "WORKING", version: "38" };
+        const gCfg = GEARS_CONFIG.find(g => g.tool === selectedTool);
+
+        document.getElementById("hudEntityName").textContent = `Tool: ${gCfg.label}`;
+        const bEl = document.getElementById("hudEntityBadge");
+        bEl.textContent = tState.status;
+        if (tState.status === "WORKING") {
+          bEl.style.color = "#10b981"; bEl.style.borderColor = "#10b981"; bEl.style.background = "rgba(16,185,129,0.15)";
+        } else if (tState.status === "DEGRADED") {
+          bEl.style.color = "#f59e0b"; bEl.style.borderColor = "#f59e0b"; bEl.style.background = "rgba(245,158,11,0.15)";
+        } else {
+          bEl.style.color = "#ef4444"; bEl.style.borderColor = "#ef4444"; bEl.style.background = "rgba(239,68,68,0.15)";
+        }
+
+        document.getElementById("hudEntitySubtitle").textContent = `${gCfg.role} • Discovery & Smoke Verification`;
+        document.getElementById("hudCard1").innerHTML = `
+          <div class="hud-row"><span class="hud-label">Installed Version:</span> <span class="hud-val">v${tState.version}</span></div>
+          <div class="hud-row"><span class="hud-label">Verified Target:</span> <span class="hud-val">v${tState.expected}</span></div>
+          <div class="hud-row"><span class="hud-label">Executable Path:</span> <span class="hud-val">${tState.path}</span></div>
+          <div class="hud-row"><span class="hud-label">Discovery Source:</span> <span class="hud-val">${tState.source}</span></div>
+          <div class="hud-row"><span class="hud-label">Functional Risk:</span> <span class="hud-val">${tState.risk}</span></div>
+        `;
+
+        document.getElementById("hudCard2").innerHTML = `
+          <div style="font-family: var(--font-display); font-size: 0.9rem; color: #ffffff; margin-bottom: 8px;">Multi-Level Smoke Tests</div>
+          <table class="smoke-mini-table">
+            <tr><th>Level</th><th>Description</th><th>Status</th></tr>
+            <tr><td>L1</td><td>Presence on $PATH</td><td class="badge-${tState.l1.toLowerCase()}">${tState.l1}</td></tr>
+            <tr><td>L2</td><td>Launch & Version Check</td><td class="badge-${tState.l2.toLowerCase()}">${tState.l2}</td></tr>
+            <tr><td>L3</td><td>Minimal Functional Circuit Sim</td><td class="badge-${tState.l3.toLowerCase()}">${tState.l3}</td></tr>
+            <tr><td>L4</td><td>eSim Project Integration</td><td class="badge-skip">${tState.l4}</td></tr>
+          </table>
+        `;
+
+        const remBox = document.getElementById("remediationBox");
+        if (tState.status === "MISSING" || tState.status === "BROKEN") {
+          remBox.style.display = "block";
+          document.getElementById("remediationCmd").textContent = `sudo apt install ${selectedTool}`;
+        } else {
+          remBox.style.display = "none";
+        }
+
+      } else if (activeWorkflow !== "all") {
+        const wfData = WORKFLOW_WEIGHTS[activeWorkflow];
+        const wfStatus = preset.workflows[activeWorkflow] || "WORKING";
+
+        document.getElementById("hudEntityName").textContent = `Workflow: ${wfData.label}`;
+        const bEl = document.getElementById("hudEntityBadge");
+        bEl.textContent = wfStatus;
+        if (wfStatus === "WORKING") {
+          bEl.style.color = "#10b981"; bEl.style.borderColor = "#10b981"; bEl.style.background = "rgba(16,185,129,0.15)";
+        } else if (wfStatus === "DEGRADED") {
+          bEl.style.color = "#f59e0b"; bEl.style.borderColor = "#f59e0b"; bEl.style.background = "rgba(245,158,11,0.15)";
+        } else {
+          bEl.style.color = "#ef4444"; bEl.style.borderColor = "#ef4444"; bEl.style.background = "rgba(239,68,68,0.15)";
+        }
+
+        document.getElementById("hudEntitySubtitle").textContent = "Function-Centric Weight Distribution & Mandatory Toolset";
+        document.getElementById("hudCard1").innerHTML = `
+          <div class="hud-row"><span class="hud-label">Dominant Dependency:</span> <span class="hud-val">${wfData.dominant} (${wfData.weights[wfData.dominant]})</span></div>
+          <div class="hud-row"><span class="hud-label">Mandatory Dependencies:</span> <span class="hud-val">${wfData.mandatory.join(", ")}</span></div>
+          <div class="hud-row"><span class="hud-label">Current Health Status:</span> <span class="hud-val">${wfStatus}</span></div>
+        `;
+
+        let barsHTML = "";
+        Object.entries(wfData.weights).forEach(([tName, wVal]) => {
+          if (wVal > 0) {
+            barsHTML += `
+              <div class="w-bar-item">
+                <div class="w-bar-label"><span>${tName}</span><span>${(wVal * 100).toFixed(0)}%</span></div>
+                <div class="w-bar-track"><div class="w-bar-fill" style="width: ${wVal * 100}%;"></div></div>
+              </div>
+            `;
+          }
+        });
+        document.getElementById("hudCard2").innerHTML = `
+          <div style="font-family: var(--font-display); font-size: 0.9rem; color: #ffffff; margin-bottom: 8px;">Configured Weight Matrix</div>
+          <div class="weight-bars">${barsHTML}</div>
+        `;
+
+        document.getElementById("remediationBox").style.display = "none";
+      }
+    }
+
+    // Interaction Handlers
+    function selectWorkflow(wfId) {
+      activeWorkflow = wfId;
+      selectedTool = null; // deselect specific tool to focus on workflow
+      document.querySelectorAll(".wf-pill").forEach(p => p.classList.remove("active"));
+      event?.target?.classList?.add("active");
+      renderGears();
+    }
+
+    function selectTool(toolName) {
+      selectedTool = toolName;
+      renderGears();
+    }
+
+    function selectHub() {
+      selectedTool = null;
+      activeWorkflow = "all";
+      renderGears();
+    }
+
+    function switchPreset(key) {
+      currentPresetKey = key;
+      renderGears();
+    }
+
+    function toggleAnimation() {
+      isAnimated = !isAnimated;
+      const btn = document.getElementById("animToggleBtn");
+      const gears = document.querySelectorAll(".gear-rot-cw, .gear-rot-ccw, .balance-wheel, .hairspring");
+      if (isAnimated) {
+        gears.forEach(el => el.style.animationPlayState = "running");
+        btn.textContent = "Pause Gears";
+      } else {
+        gears.forEach(el => el.style.animationPlayState = "paused");
+        btn.textContent = "Resume Gears";
+      }
+    }
+
+    // Synthesized Web Audio API Mechanical Escapement Tick
+    function toggleSound() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      if (tickTimer) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+        btn.textContent = "Enable Sound";
+      } else {
+        if (audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+        btn.textContent = "Mute Ticking";
+        // 5 Hz Horological beat rhythm (300 vph typical escapement)
+        tickTimer = setInterval(playEscapementTick, 200);
+      }
+    }
+
+    function playEscapementTick() {
+      if (!audioContext) return;
+      try {
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1800, audioContext.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(320, audioContext.currentTime + 0.02);
+        gain.gain.setValueAtTime(0.04, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.025);
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.03);
+      } catch(e) {}
+    }
+
+    // 8-Stage Architecture Inspector
+    const STAGES_DATA = {
+      1: { title: "Stage 1: Environment Detector", desc: "Extracts normalized OS metadata (distro, kernel, architecture), Python runtime version, and eSim installation signatures without collecting private hostnames or user paths.", module: "esim_tm/manifest.py", in: "System platform, sys.version, eSim config", out: "Normalized environment metadata dict" },
+      2: { title: "Stage 2: Tool Discovery Chain", desc: "Executes a prioritized 7-step discovery sequence across User Overrides, System PATH, Default Install Paths, Package Managers (dpkg, choco, brew), Windows Registry, Bounded Folder Search, and Executable execution.", module: "esim_tm/discovery.py", in: "Tool configuration, settings, overrides", out: "Dict of DiscoveryResult objects per tool" },
+      3: { title: "Stage 3: Manifest Builder", desc: "Assembles anonymized system attributes and detected tool versions into a strictly reproducible JSON structure, stripping all personal identifiers.", module: "esim_tm/manifest.py", in: "DiscoveryResult objects, environment metadata", out: "Canonical manifest dictionary" },
+      4: { title: "Stage 4: Fingerprint Engine", desc: "Computes a SHA-256 cryptographic digest over the canonical manifest JSON and produces a 12-character Short ID and human-readable slug.", module: "esim_tm/fingerprint.py", in: "Canonical manifest dictionary", out: "FingerprintResult (full hash, short ID, readable slug)" },
+      5: { title: "Stage 5: Compatibility Nearest-Match", desc: "Calculates normalized Euclidean vector distance against verified registry entries (compat.json), weighting tools by active eSim workflows and producing a detailed diff.", module: "esim_tm/matching.py", in: "Current manifest, verified registry entries", out: "MatchResult (EXACT, CLOSE, UNKNOWN, diff)" },
+      6: { title: "Stage 6: Multi-Level Smoke Runner", desc: "Executes parallel thread pools testing L1 Presence, L2 Launch, L3 Minimal functional execution (including real Ngspice circuit simulation), and L4 Integration hook.", module: "esim_tm/smoke/runner.py", in: "Discovered tools, function configs", out: "Dict of ToolSmokeResult objects" },
+      7: { title: "Stage 7: Health & Risk Engine", desc: "Evaluates active workflows as WORKING, DEGRADED, or BROKEN using mandatory dependency rules and calculates per-tool functional risk scores.", module: "esim_tm/health.py, esim_tm/risk.py", in: "Smoke test results, mandatory rules, risk weights", out: "SystemHealthResult and list of ToolRisk" },
+      8: { title: "Stage 8: Report & Transaction Manager", desc: "Generates formatted ASCII/JSON/HTML reports and orchestrates atomic package installation and update state machines with automatic rollback on health regression.", module: "esim_tm/report.py, esim_tm/transaction.py", in: "All diagnostic results", out: "Console output, SVG watch dial, SQLite history commit" }
+    };
+
+    function selectStage(num) {
+      document.querySelectorAll(".stage-node").forEach(n => n.classList.remove("active"));
+      event.currentTarget.classList.add("active");
+      const d = STAGES_DATA[num];
+      document.getElementById("stageTitle").textContent = d.title;
+      document.getElementById("stageDesc").textContent = d.desc;
+      document.getElementById("stageModule").textContent = d.module;
+      document.getElementById("stageInputs").textContent = d.in;
+      document.getElementById("stageOutputs").textContent = d.out;
+    }
+
+    function copyText(str) {
+      navigator.clipboard.writeText(str).then(() => {
+        alert(`Copied to clipboard: ${str}`);
+      });
+    }
+
+    // Initialize watch on page load
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof window !== "undefined" && window.__LIVE_ESIM_ENV__) {
+        PRESETS.preset_current = window.__LIVE_ESIM_ENV__;
+        currentPresetKey = "preset_current";
+        const opt = document.querySelector('#presetSelect option[value="preset_current"]');
+        if (opt) {
+          opt.textContent = `5. ${window.__LIVE_ESIM_ENV__.name} [LIVE DETECTED]`;
+        }
+        const sel = document.getElementById("presetSelect");
+        if (sel) {
+          sel.value = "preset_current";
+        }
+      }
+      buildWatchSVG();
+    });
+  </script>
+</body>
+</html>
