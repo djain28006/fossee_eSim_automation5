@@ -13,6 +13,7 @@ A Python-based tool management system for discovering, verifying, configuring an
 | **Email** | danishsjain@gmail.com |
 | **College** | SVKM's Dwarkadas J. Sanghvi College of Engineering |
 | **Date** | 20/11/2026 |
+| **Live Web Interface** | [https://esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app) |
 | **Video Demonstration** | [YouTube Video Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) |
 | **Repository Access** | Private repository; access invitation sent to GitHub user Eyantra698Sumanto |
 
@@ -407,8 +408,8 @@ fossee_eSim_automation5/
 
 ## 14. Related Documentation
 
+- Live Web Dashboard (Vercel): [https://esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app)
 - Video Demonstration Walkthrough: [YouTube Video](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s)
-- Interactive Precision Watch Dashboard: [docs/index.html](docs/index.html)
 - Technical Architecture & Design Document: [docs/DESIGN.md](docs/DESIGN.md)
 - Step-by-Step 5-Minute Demonstration Guide: [docs/DEMO.md](docs/DEMO.md)
 
