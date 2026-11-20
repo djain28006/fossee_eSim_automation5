@@ -108,7 +108,7 @@ The resulting score is 0.50, correctly categorized as **MEDIUM** risk.
 
 ![Architecture Overview](docs/architecture.png)
 
-For a complete architectural breakdown, sequence diagrams, and mathematical specifications, refer to [docs/DESIGN.md](docs/DESIGN.md).
+For a complete architectural breakdown, sequence diagrams, and mathematical specifications, refer to [docs/DESIGN.md](https://github.com/djain28006/fossee_eSim_automation5/blob/main/docs/DESIGN.md).
 
 ---
 
@@ -339,7 +339,8 @@ fossee_eSim_automation5/
 │   └── compat.json
 ├── docs/
 │   ├── DEMO.md
-│   └── DESIGN.md
+│   ├── DESIGN.md
+│   └── architecture.png
 ├── esim_tm/
 │   ├── __init__.py
 │   ├── __main__.py
