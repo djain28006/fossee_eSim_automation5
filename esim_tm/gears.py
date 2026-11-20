@@ -195,11 +195,11 @@ def render_gears_html(
             }
         )
 
-    # Jammed propagation: neighbours of jammed gears get caption
+    # Jammed propagation: neighbours of jammed gears get caption ONLY IF relevant (relevance > 0)
     num_tools = len(tools_data)
     for idx, t_info in enumerate(tools_data):
         t_info["may_be_affected"] = False
-        if not t_info["is_jammed"]:
+        if not t_info["is_jammed"] and t_info["relevance"] > 0.0:
             prev_idx = (idx - 1) % num_tools
             next_idx = (idx + 1) % num_tools
             if tools_data[prev_idx]["is_jammed"] or tools_data[next_idx]["is_jammed"]:
@@ -268,10 +268,16 @@ def render_gears_html(
         f'<text x="{center_x}" y="{center_y + 2}" text-anchor="middle" '
         f'font-family="ui-monospace, monospace" font-size="11" fill="{COLOR_INK}">{html.escape(fingerprint_result.short_id)}</text>'
     )
-    match_label = match_result.status if match_result else "UNKNOWN"
+    match_status = match_result.status if match_result else "UNKNOWN"
+    if len(match_status) > 20:
+        match_font_sz = "8"
+    elif len(match_status) > 10:
+        match_font_sz = "9.5"
+    else:
+        match_font_sz = "11"
     svg_elements.append(
         f'<text x="{center_x}" y="{center_y + 18}" text-anchor="middle" '
-        f'font-family="Georgia, serif" font-size="11" font-style="italic" fill="{COLOR_INK}">Match: {html.escape(match_label)}</text>'
+        f'font-family="Georgia, serif" font-size="{match_font_sz}" font-style="italic" fill="{COLOR_INK}">Match: {html.escape(match_status)}</text>'
     )
     svg_elements.append(
         f'<text x="{center_x}" y="{center_y + 32}" text-anchor="middle" '
@@ -395,15 +401,21 @@ def render_gears_html(
             f'{html.escape(fn_status)}</text>'
         )
 
-    # Dial Footnote
+    # Dial Footnote & Hallmarks (Positioned cleanly inside the dial with clear margins)
     notice_text = "Exact fingerprint match is historical evidence only. Local health checks are still required."
     svg_elements.append(
-        f'<text x="{center_x}" y="942" text-anchor="middle" font-family="Georgia, serif" font-size="12" '
-        f'font-style="italic" fill="{COLOR_INK}">{html.escape(notice_text)}</text>'
+        f'<line x1="{center_x - 65:.1f}" y1="886.0" x2="{center_x + 65:.1f}" y2="886.0" '
+        f'stroke="{COLOR_INK}" stroke-width="0.8" opacity="0.35" />'
     )
     svg_elements.append(
-        f'<text x="{center_x}" y="960" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" '
-        f'fill="{COLOR_JEWEL_GREY}">{html.escape(fingerprint_result.readable_id)}</text>'
+        f'<text class="dial-notice" x="{center_x}" y="902" text-anchor="middle" '
+        f'font-family="Georgia, serif" font-size="8" font-style="italic" fill="{COLOR_INK}">'
+        f'{html.escape(notice_text)}</text>'
+    )
+    svg_elements.append(
+        f'<text class="dial-readable-id" x="{center_x}" y="918" text-anchor="middle" '
+        f'font-family="ui-monospace, monospace" font-size="7.5" fill="{COLOR_JEWEL_GREY}">'
+        f'{html.escape(fingerprint_result.readable_id)}</text>'
     )
 
     svg_content = "\n  ".join(svg_elements)
@@ -437,6 +449,39 @@ def render_gears_html(
       padding: 24px;
       box-sizing: border-box;
       text-align: center;
+    }}
+    @media (max-width: 700px) {{
+      body {{
+        padding: 12px;
+      }}
+      .container {{
+        padding: 16px;
+      }}
+    }}
+    @media (max-width: 400px) {{
+      body {{
+        padding: 6px;
+      }}
+      .container {{
+        padding: 8px;
+      }}
+      h1 {{
+        font-size: 18px;
+      }}
+      p.subtitle {{
+        font-size: 11px;
+      }}
+    }}
+    @media (max-width: 360px) {{
+      body {{
+        padding: 4px;
+      }}
+      .container {{
+        padding: 6px;
+      }}
+      h1 {{
+        font-size: 16px;
+      }}
     }}
     h1 {{
       font-size: 26px;

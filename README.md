@@ -4,157 +4,407 @@ A Python-based tool management system for discovering, verifying, configuring an
 
 ---
 
-## 1. Problem Statement
+## 1. Submission Information
 
-eSim relies on several independent open-source EDA tools (such as Ngspice, KiCad, GHDL, Verilator and Python) for circuit simulation, schematic capture and PCB design. Managing these tools presents common operational challenges:
-
-- **Multiple External Tools**: Each dependency has its own installation method, release cadence and system requirements.
-- **Version Compatibility**: Tool syntax and behavior differ between versions (e.g., Ngspice 36 vs 38), causing circuit netlists that work on one machine to fail on another.
-- **Path and Configuration Issues**: Tools installed in non-standard locations may not be detected by eSim.
-- **Disruptive Updates**: System package upgrades can update tools without safety checks, potentially breaking working setups.
-- **Diagnostic Difficulty**: Distinguishing between an executable being present on `$PATH` and actually being functionally operational requires dedicated testing.
-
----
-
-## 2. Key Features
-
-| Feature | Description | Implementation Scope |
-| :--- | :--- | :--- |
-| **Tool Discovery** | Detects external tools across a 7-stage search chain and extracts normalized versions. | All platforms |
-| **Environment Fingerprinting** | Computes a canonical SHA-256 hash and readable ID from sanitized system metadata. | All platforms |
-| **Compatibility Matching** | Computes nearest-neighbor distance against verified environments in `data/compat.json`. | All platforms |
-| **Function-Centric Risk Assessment** | Evaluates risk per tool weighted by active eSim workflows. | All platforms |
-| **Multi-Level Health Checks** | Sequential smoke test framework: L1 (Presence), L2 (Launch), L3 (Minimal operation), L4 (Integration check). | All platforms (L4 is a plug-in hook) |
-| **Function-Wise Health Reporting** | Evaluates workflows (`analog_simulation`, `pcb_design`, etc.) as `WORKING`, `DEGRADED`, or `BROKEN`. | All platforms |
-| **Update Management** | Checks upstream repositories for candidate versions with pre-flight risk checks. | All platforms |
-| **Transactional Installation & Rollback** | State-machine install/update flow with automated rollback on health regression. | Linux (APT live); Windows/macOS (dry-run) |
-| **State History & Audit Logs** | SQLite database (`data/history.db`) recording environments, test runs, and actions. | All platforms |
-| **Package Manager Adapters** | Polymorphic abstraction for OS package managers. | Linux APT (live); Chocolatey & Homebrew (dry-run) |
+| Item | Details |
+| :--- | :--- |
+| **Task** | eSim Semester Long Internship - Autumn 2026, Task 5: Automated Tool Manager |
+| **Candidate** | Danish Sanjay Jain |
+| **Email** | danishsjain@gmail.com |
+| **College** | SVKM's Dwarkadas J. Sanghvi College of Engineering |
+| **Date** | 20/11/2026 |
+| **Repository Access** | Private repository; access invitation sent to GitHub user Eyantra698Sumanto |
 
 ---
 
-## 3. Function-Centric Weighting System (USP)
+## 2. Aim and Problem Statement
 
-In eSim, no single tool is equally important across all engineering tasks:
-- An analog circuit simulation requires **Ngspice** and **Python**, while **KiCad** PCB routing is irrelevant to that simulation run.
-- Conversely, a printed circuit board layout depends heavily on **KiCad**, while digital simulators like **GHDL** play no role.
-- Configurable weights prioritize compatibility checks and diagnostic attention based on what the user is actually doing, rather than treating all tools as equally critical.
+### Aim
+To develop an automated tool management system (`esim-tm`) that automates the discovery, installation, verification, configuration and lifecycle management of external tools required by eSim (such as Ngspice, KiCad, GHDL, Verilator and Python).
+
+### Problem Statement
+eSim relies on several independent external open-source EDA tools to perform schematic capture, circuit simulation, PCB design, and mixed-signal verification. Managing these external dependencies manually creates recurring operational friction:
+- **Fragmented Tool Installation**: Each tool follows its own packaging conventions, release cycle, and installation paths.
+- **Version Compatibility Uncertainty**: EDA tools undergo syntax and behavioral changes across versions (e.g. Ngspice 36 vs 38), leading to simulation failures when project files move across machines.
+- **Configuration and PATH Mismatches**: Valid tools installed in custom locations are frequently missed if PATH or local configurations are not set.
+- **Disruptive System Upgrades**: Unchecked package updates can overwrite working dependencies and disrupt active lab environments.
+- **Shallow Diagnostics**: An executable being present on `$PATH` does not guarantee that it functions correctly or that its dynamic library dependencies are intact.
+
+---
+
+## 3. Requirements Coverage
+
+The two primary requirements submitted for evaluation are **Req 1 (Tool installation and version management)** and **Req 5 (User interface)**, with **Req 2, 3, 4 and 6 partially covered**.
+
+| FOSSEE Requirement | Status | Where in the Project | Evidence Command |
+| :--- | :--- | :--- | :--- |
+| **Req 1: Tool installation and version management** | Implemented on Linux/APT; Windows and macOS command builders and dry-run only | `esim_tm/adapters/apt.py`<br/>`esim_tm/transaction.py` | `python3 -m esim_tm install ngspice --dry-run` |
+| **Req 2: Update and upgrade** | Partial | `esim_tm/updates.py`<br/>`esim_tm/cli.py` | `python3 -m esim_tm check-updates` |
+| **Req 3: Configuration handling** | Partial | `esim_tm/discovery.py`<br/>`esim_tm/config.py` | `python3 -m esim_tm discover` |
+| **Req 4: Dependency checker** | Partial | `esim_tm/health.py`<br/>`esim_tm/smoke/` | `python3 -m esim_tm doctor` |
+| **Req 5: User interface** | Implemented | `esim_tm/cli.py`<br/>`esim_tm/report.py`<br/>`esim_tm/gears.py` | `python3 -m esim_tm doctor --gears` |
+| **Req 6: Optional cross-platform and package managers** | Partial | `esim_tm/adapters/base.py`<br/>`esim_tm/adapters/choco.py`<br/>`esim_tm/adapters/brew.py` | `python3 -m esim_tm install ngspice --dry-run` |
+
+### Detailed Implementation Scope Notes
+- **Req 1**: On Linux with APT, pinned version installation, package tracking, pre-change snapshot, post-install verification, and rollback are implemented. On Windows (Chocolatey) and macOS (Homebrew), adapter classes generate commands and execute dry-run planning only.
+- **Req 2**: `check-updates` compares installed tool versions against candidate versions reported by the operating system package manager, performs pre-flight compatibility checks, sorts updates by function impact, and enforces rate-limiting (once per 24 hours unless forced). It does not query upstream project websites directly. Silent background installation is intentionally not performed; user approval is required.
+- **Req 3**: Implements a prioritized 7-stage discovery chain, path validation via executable checks, configuration loading, and user overrides via `esim-tm.toml`. It does not modify system PATH or environment variables, and eSim's internal configuration files are not altered.
+- **Req 4**: Checks mandatory and optional dependencies per eSim function, identifies missing tools, and reports suggested installation commands. It does not perform transitive shared-library tree analysis beyond what the system package manager handles.
+- **Req 5**: Features a comprehensive terminal CLI with tabular formatting and JSON output, an SQLite audit log of past actions, and a standalone SVG/HTML watch-face diagnostic dial (`doctor --gears`).
+- **Req 6**: APT adapter executes live operations on Debian/Ubuntu Linux. Chocolatey and Homebrew adapters implement the common adapter interface for command generation and dry-run simulation.
+
+---
+
+## 4. Unique Contribution (USP): Fingerprint and Function-Centric Weights
+
+### Concept
+The core innovation of `esim-tm` is the combination of:
+1. **Fingerprint ("Who am I?")**: A deterministic SHA-256 hash calculated over a sanitized, privacy-preserving manifest containing OS type, architecture, Python version, eSim version, and detected tool versions. Absolute paths, hostnames, and usernames are completely excluded.
+2. **Function-Centric Weights ("What matters to me?")**: EDA dependencies do not have uniform importance across all workflows. A user running an analog simulation relies heavily on Ngspice and Python, while KiCad PCB routing has zero impact on that simulation. Treating all dependencies as equally critical leads to false alarms or missed regressions.
+
+The system applies function-centric weights in four distinct operations:
+- **Compatibility Matching** (`esim_tm/matching.py`): Calculates vector distance between the current environment and verified registry records, dynamically weighting tools by their relevance to active functions and ignoring differences in irrelevant tools.
+- **Function Health Reporting** (`esim_tm/health.py`): Maps tool-level smoke test results (L1-L3) into functional health statuses (`WORKING`, `DEGRADED`, or `BROKEN`) using mandatory tool definitions from `config/mandatory.toml`.
+- **Smart Smoke-Test Prioritization** (`esim_tm/smoke/runner.py`): Focuses execution on dependencies relevant to active functions and skips functional tests for irrelevant tools.
+- **Update Prioritisation** (`esim_tm/updates.py`): Evaluates candidate package updates against active workflows, sorting updates by their functional impact and warning users when high-impact tools are modified.
 
 ### Function–Tool Weight Matrix
+The baseline matrix defined in `config/functions.toml` specifies tool weights per eSim function (each row sums to 1.0):
 
-The matrix from `config/functions.toml` defines tool weights per eSim function (each row sums to 1.0):
+| eSim Function | Ngspice | KiCad | GHDL | Python | Verilator |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `analog_simulation` | 0.50 | 0.30 | - | 0.20 | - |
+| `digital_simulation` | 0.30 | - | 0.40 | 0.30 | - |
+| `schematic_capture` | - | 0.70 | - | 0.30 | - |
+| `pcb_design` | - | 0.90 | - | 0.10 | - |
 
-| eSim Function | Ngspice | KiCad | GHDL | Python |
-| :--- | :---: | :---: | :---: | :---: |
-| `analog_simulation` | 0.50 | 0.30 | - | 0.20 |
-| `digital_simulation` | 0.30 | - | 0.40 | 0.30 |
-| `schematic_capture` | - | 0.70 | - | 0.30 |
-| `pcb_design` | - | 0.90 | - | 0.10 |
+> **Disclaimer**: The weights and mandatory-tool lists in `config/functions.toml` and `config/mandatory.toml` are expert-judgement placeholders that must be validated against the eSim repository.
 
-*(Note: Baseline weights are expert-judgement placeholders in `config/functions.toml` and can be adjusted per deployment.)*
+### Functional Risk Formula
+When comparing the current environment against a verified reference environment, the risk score for a tool is calculated across the selected functions $F$:
 
-### Applications
-- **Function-Aware Compatibility Matching**: Normalizes tool weights dynamically based on active user workflows, ignoring irrelevant tool mismatches.
-- **Function-Wise Health Reporting**: Diagnoses system status per workflow (`WORKING`, `DEGRADED`, or `BROKEN`) using mandatory dependencies in `config/mandatory.toml`.
-- **Smart Smoke-Test Prioritization**: Skips expensive functional checks for tools that are irrelevant to the selected workflows.
-- **Function-Aware Update Prioritization**: Evaluates upstream package updates against active workflows, warning when an update affects a high-impact dependency.
+$$\text{risk}(\text{tool}) = \frac{\sum_{f \in F} \left( \text{usage}(f) \times \text{weight}(f, \text{tool}) \times \text{mismatch}(\text{tool}) \right)}{\sum_{f \in F} \left( \text{usage}(f) \times \text{weight}(f, \text{tool}) \right)}$$
 
-*Optional Risk Score Formula*:
-$$\text{Risk}(\text{tool}) = \frac{\sum (\text{usage} \times \text{weight} \times \text{mismatch})}{\sum (\text{usage} \times \text{weight})}$$
+Where:
+- $\text{usage}(f)$ is the function frequency weight (defaults to 1.0 for all selected functions).
+- $\text{weight}(f, \text{tool})$ is the tool weight from `config/functions.toml`.
+- $\text{mismatch}(\text{tool})$ is 0.0 for identical versions, 0.5 for minor version changes (same major, different minor), and 1.0 for major version changes or missing tools.
+- Threshold categorization: `LOW` ($\le 0.29$), `MEDIUM` ($0.30 - 0.59$), `HIGH` ($\ge 0.60$).
+
+#### Worked Example Giving 0.50
+Assume a user selects `pcb_design` and `analog_simulation`, with equal usage ($\text{usage} = 1.0$):
+- KiCad weights: `pcb_design` = 0.90, `analog_simulation` = 0.30.
+- KiCad version mismatch: Installed version is 8.0, reference version is 8.1 (minor version drift $\implies \text{mismatch} = 0.50$).
+
+$$\text{risk}(\text{kicad}) = \frac{(1.0 \times 0.90 \times 0.50) + (1.0 \times 0.30 \times 0.50)}{(1.0 \times 0.90) + (1.0 \times 0.30)} = \frac{0.45 + 0.15}{0.90 + 0.30} = \frac{0.60}{1.20} = 0.50$$
+
+The resulting score is 0.50, correctly categorized as **MEDIUM** risk.
 
 ---
 
-## 4. Technology Stack
+## 5. Architecture Overview
 
-- **Python 3.10+**: Core programming language.
-- **Python Standard Library**: Primary runtime (`tomllib` / `tomli`, `dataclasses`, `sqlite3`, `subprocess`, `hashlib`, `concurrent.futures`, `argparse`). Zero external production dependencies.
-- **SQLite**: Local persistence for environment snapshots and audit history (`data/history.db`).
-- **TOML**: Declarative configuration for tools, functions, mandatory dependencies, and settings.
-- **Pytest**: Automated test framework.
-- **Package Adapters**: APT (Debian/Ubuntu Linux live operations), Chocolatey (Windows command builder / dry-run), Homebrew (macOS command builder / dry-run).
+`esim-tm` follows a decoupled architecture structured into core modules: CLI dispatch, configuration parsing, tool discovery, fingerprint calculation, compatibility matching, multi-level smoke testing, functional health evaluation, package manager adapters, transactional state management, and visual reporting.
+
+![Architecture Overview](docs/architecture.png)
+
+For a complete architectural breakdown, sequence diagrams, and mathematical specifications, refer to [docs/DESIGN.md](docs/DESIGN.md).
 
 ---
 
-## 5. Project Structure
+## 6. Prerequisites and Installation
+
+### Tested Environments
+The codebase has been verified under the following environments:
+- **Operating System**: Ubuntu 22.04 LTS (Docker container and native Linux)
+- **Python**: Python 3.10.12 (standard library only; `tomli` is used as a fallback on Python versions below 3.11 for TOML parsing)
+- **Ngspice**: Ngspice 36
+- **External Dependencies**: Zero runtime pip packages; standard library only. No external API keys or network connection are required for core operations.
+
+---
+
+### Installation Options
+
+#### Option A: Docker on Windows (The Tested Path)
+1. Install Docker Desktop on Windows.
+2. Clone the repository and navigate into the project directory:
+   ```bash
+   git clone https://github.com/djain28006/fossee_eSim_automation5.git
+   cd fossee_eSim_automation5
+   ```
+3. Start an interactive Ubuntu 22.04 container mounting the workspace:
+   ```bash
+   docker run -it --name esimtm -v "${PWD}:/work" -w /work ubuntu:22.04 bash
+   ```
+4. Inside the container, install system dependencies and test packages:
+   ```bash
+   apt update && apt install -y python3 python3-pip git ngspice
+   pip3 install pytest tomli
+   ```
+
+#### Option B: Native Ubuntu / Debian Linux
+1. Update apt repositories and install Python and Ngspice:
+   ```bash
+   apt update && apt install -y python3 python3-pip git ngspice
+   pip3 install pytest tomli
+   ```
+2. Clone the repository and enter the directory:
+   ```bash
+   git clone https://github.com/djain28006/fossee_eSim_automation5.git
+   cd fossee_eSim_automation5
+   ```
+
+#### Option C: Native Windows
+1. Ensure Python 3.10 or higher is installed and available on `$env:Path`.
+2. Clone the repository and install testing dependencies:
+   ```powershell
+   git clone https://github.com/djain28006/fossee_eSim_automation5.git
+   cd fossee_eSim_automation5
+   pip install pytest tomli
+   ```
+3. Tool discovery, fingerprinting, registry lookup, compatibility matching, and reporting function directly on Windows. Package installation commands operate in dry-run mode. Ngspice is optional; if Ngspice is not on the Windows `$env:Path`, the real simulation test is skipped automatically.
+
+---
+
+## 7. Quick Start
+
+Run each command on its own line from the repository root:
+
+```bash
+python3 -m esim_tm discover
+```
+*Expected: Scans the host system for external tools across the discovery chain and prints their status, source, and paths.*
+
+```bash
+python3 -m esim_tm fingerprint
+```
+*Expected: Computes the sanitized environment manifest and deterministic SHA-256 fingerprint hash and readable ID.*
+
+```bash
+python3 -m esim_tm doctor --functions analog_simulation --save-verified
+```
+*Expected: Executes L1-L3 smoke tests for analog simulation, verifies the environment, and writes the record to `data/compat.json`.*
+
+```bash
+python3 -m esim_tm lookup
+```
+*Expected: Queries the local verified registry to check if the current fingerprint has been registered as verified.*
+
+```bash
+python3 -m esim_tm match
+```
+*Expected: Computes nearest-neighbor distance against the registry and displays version differences.*
+
+```bash
+python3 -m esim_tm doctor --functions analog_simulation pcb_design
+```
+*Expected: Evaluates multi-level health across multiple active functions and reports per-function operational status.*
+
+```bash
+python3 -m esim_tm install ngspice --dry-run
+```
+*Expected: Shows the package manager commands that would be executed without modifying the system.*
+
+```bash
+python3 -m esim_tm install ngspice --yes
+```
+*Expected: Executes live installation via APT, records newly installed packages, verifies health, and commits the transaction.*
+
+```bash
+python3 -m esim_tm install ngspice --yes --simulate-failure
+```
+*Expected: Simulates a post-install health verification failure and rolls back installed packages to restore the pre-change snapshot (for demonstration and testing only).*
+
+```bash
+python3 -m esim_tm history
+```
+*Expected: Displays audit log records of past environment snapshots, health evaluations, and package management actions.*
+
+```bash
+python3 -m esim_tm doctor --gears
+```
+*Expected: Generates a standalone, static HTML/SVG watch-face diagnostic report at `reports/esim-tm-gears.html`.*
+
+> **Notes**:
+> - The `--save-verified` flag modifies `data/compat.json` by adding the verified environment entry.
+> - The `--simulate-failure` flag is designed specifically for demonstration and testing of the rollback state machine.
+
+---
+
+## 8. Command Reference
+
+### Subcommands
+
+| Subcommand | Description | Primary Flags |
+| :--- | :--- | :--- |
+| `discover` | Scan system for external tools and report detected versions | `--json`, `--config-dir`, `--override` |
+| `fingerprint` | Generate canonical manifest and SHA-256 fingerprint ID | `--json`, `--config-dir`, `--override` |
+| `lookup` | Check if current fingerprint exists in verified registry | `--registry`, `--json` |
+| `match` | Calculate nearest verified match and functional diff | `--registry`, `--functions`, `--json` |
+| `risk` | Evaluate per-tool functional risk scores and risk tiers | `--registry`, `--functions`, `--json` |
+| `doctor` | Run L1-L4 health checks and report function status | `--functions`, `--save-verified`, `--gears`, `--out`, `--json` |
+| `check-updates` | Check OS package manager for candidate versions | `--functions`, `--force`, `--json` |
+| `install` | Install or pin tool with transactional snapshot & verify | `<tool>`, `--version`, `--dry-run`, `--yes`, `--force`, `--simulate-failure` |
+| `update` | Upgrade tool to candidate version with rollback on failure | `<tool>`, `--dry-run`, `--yes`, `--force`, `--simulate-failure` |
+| `history` | View recorded environment history and audit logs | `--limit`, `--clear-failures`, `--yes`, `--json` |
+| `rollback` | Restore environment to a specified or prior snapshot | `--snapshot-id`, `--yes` |
+
+### Common Flags
+- `-h`, `--help`: Display CLI usage instructions, flag descriptions, exit code documentation, and examples.
+- `--version`: Display the current version of `esim-tm`.
+- `-v`, `--verbose`: Enable detailed log output and display full tracebacks on unexpected errors.
+- `--json`: Output structured JSON data for programmatic parsing and pipeline integration.
+- `--config-dir <PATH>`: Override the default configuration directory (`config/`).
+- `--override <PATH>`: Specify an optional user override TOML file (`esim-tm.toml`).
+- `--registry <PATH>`: Override the default compatibility registry path (`data/compat.json`).
+- `--db <PATH>`: Override the default SQLite database path (`data/history.db`).
+
+### Exit Codes
+- `0`: Success / health checks passed / command completed cleanly.
+- `1`: Problem found, function status is BROKEN, or requested action refused.
+- `2`: Command-line usage error or invalid arguments.
+
+---
+
+## 9. How to Run the Tests
+
+Execute the automated test suite using pytest:
+
+```bash
+python3 -m pytest -q
+```
+
+### Test Suite Characteristics
+- All tests pass, with one test skipped automatically when Ngspice is not installed on the system (the real simulation test).
+- Tests execute in isolated temporary directories (`tmp_path`) and do not read or write the real `data/compat.json` registry or `data/history.db` database.
+- A session-level fixture verifies that production registry files remain unchanged throughout the entire test run.
+
+---
+
+## 10. Evaluation Criteria Mapping
+
+| Evaluation Criterion | Implementation Details | Key Files |
+| :--- | :--- | :--- |
+| **Functionality** | Tool discovery chain, fingerprinting, function-weighted risk calculations, L1-L3 smoke tests, transactional APT install with automated rollback. | `esim_tm/discovery.py`<br/>`esim_tm/health.py`<br/>`esim_tm/transaction.py`<br/>`esim_tm/updates.py`<br/>`esim_tm/smoke/` |
+| **Design** | Clean separation of concerns across 8 distinct layers; state machine architecture (`SNAPSHOT -> PREFLIGHT -> APPLY -> VERIFY -> COMMIT / ROLLBACK`); polymorphic package adapters. | `docs/DESIGN.md`<br/>`esim_tm/adapters/base.py`<br/>`esim_tm/transaction.py` |
+| **Documentation** | Thorough technical design specification, step-by-step demonstration walkthrough, and structured CLI help with usage examples. | `README.md`<br/>`docs/DESIGN.md`<br/>`docs/DEMO.md` |
+| **Creativity** | Function-centric weighting concept, privacy-preserving fingerprinting engine, and parametric static SVG/HTML watchmaker dial visualization. | `esim_tm/gears.py`<br/>`esim_tm/functions.py`<br/>`esim_tm/fingerprint.py` |
+| **Code Quality** | Standard library only; explicit type hints throughout; isolated test fixtures; zero tracebacks on expected operational errors. | `conftest.py`<br/>`esim_tm/cli.py`<br/>`tests/` |
+
+---
+
+## 11. Honest Limitations
+
+To maintain technical transparency, the boundaries of the current implementation are explicitly stated:
+1. **L4 eSim Integration is a Stub**: The Level 4 integration check is a placeholder hook that currently returns `SKIPPED`. It does not execute end-to-end eSim circuit simulation workflows.
+2. **Local Registry Scope**: The verified registry (`data/compat.json`) contains only records generated on the author's Ubuntu 22.04 Docker test environment, and each entry is valid solely for the functions under which it was verified.
+3. **Placeholder Function Weights**: Tool weights and mandatory tool lists in `config/functions.toml` and `config/mandatory.toml` are expert-judgement estimates that must be validated against the official eSim codebase.
+4. **Best-Effort Rollback**: Package rollback relies on local package archives or active distribution package indices. If older package versions are pruned by package mirrors, restoration falls back to local cache or reports `ROLLBACK_INCOMPLETE`.
+5. **Dry-Run Package Adapters for Windows/macOS**: Live package installation and removal are implemented for Linux APT. The Chocolatey (Windows) and Homebrew (macOS) adapters implement command construction and dry-run execution only.
+6. **Windows Registry Discovery**: Windows registry inspection logic is implemented in `discovery.py` but has not been validated on a live bare-metal Windows installation.
+7. **Tool Coverage Scope**: While Ngspice simulation was tested with live circuits, dependencies such as KiCad, GHDL, and Verilator were evaluated via version queries and smoke tests rather than full schematic or synthesis workloads.
+8. **No LLM Integration**: The project uses deterministic logic, mathematical formulas, and standard library code. No large language models or generative AI services are utilized.
+
+---
+
+## 12. Future Scope
+
+1. **Community Compatibility Registry**: A federated, opt-in mechanism for users to submit anonymized environment fingerprints with maintainer verification.
+2. **Multi-OS CI/CD Compatibility Matrix**: Automated GitHub Actions pipelines testing tool combinations across Linux distributions, macOS, and Windows.
+3. **Central Registry API**: A lightweight read-only API serving known-compatible tool fingerprints to eSim clients.
+4. **Real L4 eSim Workflow Verification**: Automated execution of reference eSim schematic conversion and mixed-signal simulation projects.
+5. **eSim Desktop GUI Integration**: Embedding diagnostic status dialogs and update prompts directly into eSim's PyQt desktop interface.
+6. **Live Package Management for Windows and macOS**: Completing live installation and rollback routines for Chocolatey, Scoop, and Homebrew.
+7. **Optional Advisory Layer**: An opt-in advisory layer to explain diagnostic failures in plain language without executing system commands.
+
+---
+
+## 13. Project Structure
 
 ```text
 fossee_eSim_automation5/
-├── config/              # TOML configs: tools, functions, mandatory rules, matching weights, settings
-├── data/                # Local verified registry (compat.json) and SQLite database (history.db)
-├── docs/                # Detailed technical design (DESIGN.md) and demonstration guide (DEMO.md)
-├── esim_tm/             # Core Python package (CLI, engines, package adapters, smoke tests)
-├── tests/               # Pytest unit and integration test suite
-├── esim-tm.toml.example # Template for optional user configuration overrides
-└── README.md            # Project overview and quickstart guide
+├── .gitignore
+├── conftest.py
+├── esim-tm.toml.example
+├── pytest.ini
+├── README.md
+├── config/
+│   ├── functions.toml
+│   ├── gears.toml
+│   ├── mandatory.toml
+│   ├── matching.toml
+│   ├── settings.toml
+│   └── tools.toml
+├── data/
+│   └── compat.json
+├── docs/
+│   ├── DEMO.md
+│   └── DESIGN.md
+├── esim_tm/
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── cli.py
+│   ├── config.py
+│   ├── db.py
+│   ├── discovery.py
+│   ├── fingerprint.py
+│   ├── functions.py
+│   ├── gears.py
+│   ├── health.py
+│   ├── manifest.py
+│   ├── matching.py
+│   ├── registry.py
+│   ├── report.py
+│   ├── risk.py
+│   ├── trace.py
+│   ├── transaction.py
+│   ├── updates.py
+│   ├── versions.py
+│   ├── adapters/
+│   │   ├── __init__.py
+│   │   ├── apt.py
+│   │   ├── base.py
+│   │   ├── brew.py
+│   │   └── choco.py
+│   └── smoke/
+│       ├── __init__.py
+│       ├── base.py
+│       ├── generic.py
+│       ├── ngspice.py
+│       └── runner.py
+└── tests/
+    ├── test_adapters.py
+    ├── test_bug_fixes.py
+    ├── test_cli.py
+    ├── test_config.py
+    ├── test_db.py
+    ├── test_discovery.py
+    ├── test_fingerprint.py
+    ├── test_gears.py
+    ├── test_health.py
+    ├── test_manifest.py
+    ├── test_matching.py
+    ├── test_registry.py
+    ├── test_report.py
+    ├── test_risk.py
+    ├── test_smoke.py
+    ├── test_task6.py
+    ├── test_trace.py
+    ├── test_transaction.py
+    ├── test_updates.py
+    └── test_versions.py
 ```
 
 ---
 
-## 6. Installation and Usage
+## 14. Related Documentation
 
-### Setup
-
-```bash
-git clone https://github.com/djain28006/fossee_eSim_automation5.git
-cd fossee_eSim_automation5
-python --version   # Requires Python 3.10+
-python -m esim_tm --help
-```
-
-### Key CLI Commands
-
-- `python -m esim_tm discover` — Scan the host system to find external EDA tools and report their versions and installation sources.
-- `python -m esim_tm fingerprint` — Generate an anonymized environment manifest and canonical SHA-256 fingerprint.
-- `python -m esim_tm match` — Compare the current environment against verified registry entries using function-aware weights.
-- `python -m esim_tm risk` — Calculate per-tool functional risk scores for active eSim workflows.
-- `python -m esim_tm doctor` — Run multi-level smoke tests (L1–L4) and report per-function operational health.
-- `python -m esim_tm check-updates` — Check upstream repositories for available tool updates with pre-flight risk evaluation.
-- `python -m esim_tm history` — View recorded environment snapshots and operational transaction logs from SQLite.
-- `python -m esim_tm rollback` — Restore the system to a previous snapshot or last known-good configuration.
-
-For a step-by-step walkthrough of these commands, see [docs/DEMO.md](docs/DEMO.md). For detailed technical specifications, see [docs/DESIGN.md](docs/DESIGN.md).
+- Technical Architecture & Design Document: [docs/DESIGN.md](docs/DESIGN.md)
+- Step-by-Step 5-Minute Demonstration Guide: [docs/DEMO.md](docs/DEMO.md)
 
 ---
 
-## 7. Testing
+## 15. Acknowledgements
 
-The project includes an automated test suite executed with Pytest:
-
-```bash
-pytest -v
-```
-
-**Current Test Results:**
-- **Collected**: 109 test items
-- **Passed**: 109 passed
-- **Failed**: 0 failed
-
-Tests execute in isolated temporary directories (`tmp_path`) to prevent modification of production data files.
-
----
-
-## 8. Limitations
-
-- **Registry Scope**: Registry entries represent previously verified configurations; they provide historical evidence of compatibility, not a guarantee for every machine.
-- **Workload Coverage**: Smoke tests (L3) cover minimal synthetic workloads (e.g., DC OP simulation for Ngspice); they do not exercise every advanced eSim simulation model.
-- **Platform Package Mutation**: Live package installation, removal, and dependency tracking are implemented for Debian/Ubuntu (APT). Windows (Chocolatey) and macOS (Homebrew) adapters currently provide command building and dry-run execution.
-- **Integration Scope**: Full eSim desktop GUI integration and complete L4 project-level netlist sweeps are future work.
-
----
-
-## 9. Future Scope
-
-- **eSim Desktop GUI Integration**: Embedding diagnostic reports and update prompts directly into the eSim desktop interface.
-- **Expanded Compatibility Registry**: Supporting community-contributed verified environment manifests.
-- **Deeper Integration Testing**: Running full multi-sheet eSim project netlist sweeps in L4 testing.
-- **Expanded Platform Adapters**: Live package management support for Windows Chocolatey, macOS Homebrew, Arch Pacman, and Fedora DNF.
-
----
-
-## 10. License and Acknowledgements
-
-This project is developed for [eSim](https://esim.fossee.in/), an open-source initiative by **FOSSEE, IIT Bombay**. Released under the **GNU General Public License v3.0 (GPLv3)**.
-
-### Acknowledgements
-- **FOSSEE, IIT Bombay** for the eSim platform.
-- **Ngspice, KiCad, GHDL, Verilator, and Python** communities for their open-source EDA tools.
+- **FOSSEE, IIT Bombay** for developing and maintaining the [eSim](https://esim.fossee.in/) platform.
+- The open-source communities behind **Ngspice**, **KiCad**, **GHDL**, **Verilator**, and **Python**.

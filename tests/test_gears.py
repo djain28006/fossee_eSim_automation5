@@ -434,3 +434,230 @@ def test_gears_html_is_deterministic():
         functions_cfg=f_cfg,
     )
     assert html1 == html2
+
+
+def test_gears_bottom_caption_and_id_inside_dial_with_margins():
+    """Verify bottom caption and readable-id are inside the dial with margin and proper font sizes."""
+    manifest = {
+        "schema_version": "1.0",
+        "os": "linux",
+        "os_version": "22.04",
+        "arch": "x86_64",
+        "python": "3.10.12",
+        "esim": "2.4",
+        "tools": {"ngspice": "38", "python": "3.10.12"},
+    }
+    fp = FingerprintResult("abc", "abc", "linux-x86_64-esim2.4-py3.10.12-ngspice38", "{}")
+    health_result = SystemHealthResult({}, True, "WORKING")
+    f_cfg = {"analog_simulation": {"ngspice": 0.5, "python": 0.3}}
+
+    html_out = render_gears_html(
+        manifest=manifest,
+        fingerprint_result=fp,
+        match_result=None,
+        smoke_results={},
+        health_result=health_result,
+        risks=[],
+        selected_functions=["analog_simulation"],
+        functions_cfg=f_cfg,
+    )
+
+    # Dial inner circle is centered at (500, 500) with r=464 -> bottom edge is y=964
+    # The notice and readable_id must be strictly inside (y < 940)
+    notice_match = re.search(r'<text class="dial-notice"[^>]*y="(\d+)"[^>]*font-size="([^"]+)"', html_out)
+    id_match = re.search(r'<text class="dial-readable-id"[^>]*y="(\d+)"[^>]*font-size="([^"]+)"', html_out)
+
+    assert notice_match is not None, "dial-notice text element not found"
+    assert id_match is not None, "dial-readable-id text element not found"
+
+    notice_y = float(notice_match.group(1))
+    notice_font = float(notice_match.group(2))
+    id_y = float(id_match.group(1))
+    id_font = float(id_match.group(2))
+
+    # Both must be well inside dial ring (margin >= 30px to inner boundary y=964)
+    assert notice_y < 930
+    assert id_y < 940
+    assert 964 - id_y >= 30  # at least 30px margin from bottom dial edge
+
+    # Shrunk font sizes (<= 8px)
+    assert notice_font <= 8.0
+    assert id_font <= 8.0
+
+    # Responsive CSS media rules exist for 360px, 700px, and 960px widths
+    assert "max-width: 960px" in html_out
+    assert "max-width: 700px" in html_out
+    assert "max-width: 360px" in html_out
+
+
+def test_gears_seeded_registry_gives_exact(tmp_path: Path):
+    """A seeded registry entry matching the current environment gives EXACT in doctor --gears HTML."""
+    import json
+    from esim_tm.config import load_settings, load_tools, load_user_override
+    from esim_tm.discovery import discover_all_tools
+    from esim_tm.fingerprint import generate_fingerprint
+    from esim_tm.manifest import build_manifest
+
+    # 1. Discover current tools and build exact current manifest and fingerprint
+    tools_cfg = load_tools()
+    settings = load_settings()
+    overrides = load_user_override()
+    curr_disc = discover_all_tools(tools_cfg, settings, overrides)
+    curr_manifest = build_manifest(curr_disc)
+    fp = generate_fingerprint(curr_manifest)
+
+    # 2. Seed registry file with an exact verified entry
+    reg_file = tmp_path / "seeded_compat.json"
+    seed_entry = {
+        "fingerprint": fp.full_hash,
+        "short_id": fp.short_id,
+        "readable_id": fp.readable_id,
+        "manifest": curr_manifest,
+        "verified_by": "maintainer",
+        "verified_at": "2026-01-01T00:00:00Z",
+        "source": "seed",
+        "test_summary": {"status": "verified"},
+    }
+    reg_file.write_text(json.dumps([seed_entry], indent=2), encoding="utf-8")
+
+    out_html = tmp_path / "reports" / "seeded_gears.html"
+
+    # 3. Run doctor --gears with this registry
+    rc = main([
+        "doctor",
+        "--registry", str(reg_file),
+        "--gears",
+        "--out", str(out_html),
+    ])
+    assert out_html.exists()
+    content = out_html.read_text(encoding="utf-8")
+
+    # 4. Verify center hub displays Match: EXACT
+    assert "Match: EXACT" in content
+
+
+def test_gears_center_shows_all_match_statuses():
+    """Verify centre hub faithfully displays EXACT, CLOSE, UNKNOWN and ignored differences text."""
+    manifest = {"schema_version": "1.0", "tools": {}}
+    fp = FingerprintResult("abc", "abc123456789", "readable", "{}")
+    health = SystemHealthResult({}, True, "WORKING")
+
+    # 1. EXACT
+    res_exact = MatchResult(status="EXACT", distance=0.0, entry={}, diff=[])
+    html_exact = render_gears_html(
+        manifest=manifest, fingerprint_result=fp, match_result=res_exact,
+        smoke_results={}, health_result=health, risks=[],
+        selected_functions=["analog_simulation"], functions_cfg={},
+    )
+    assert "Match: EXACT" in html_exact
+
+    # 2. EXACT for selected functions (ignored differences only)
+    ignored_status = "EXACT for selected functions (ignored differences only)"
+    res_ignored = MatchResult(status=ignored_status, distance=0.0, entry={}, diff=[])
+    html_ignored = render_gears_html(
+        manifest=manifest, fingerprint_result=fp, match_result=res_ignored,
+        smoke_results={}, health_result=health, risks=[],
+        selected_functions=["analog_simulation"], functions_cfg={},
+    )
+    assert f"Match: {html.escape(ignored_status)}" in html_ignored
+
+    # 3. CLOSE
+    res_close = MatchResult(status="CLOSE", distance=0.2, entry={}, diff=[])
+    html_close = render_gears_html(
+        manifest=manifest, fingerprint_result=fp, match_result=res_close,
+        smoke_results={}, health_result=health, risks=[],
+        selected_functions=["analog_simulation"], functions_cfg={},
+    )
+    assert "Match: CLOSE" in html_close
+
+    # 4. UNKNOWN
+    res_unknown = MatchResult(status="UNKNOWN", distance=0.8, entry=None, diff=[])
+    html_unknown = render_gears_html(
+        manifest=manifest, fingerprint_result=fp, match_result=res_unknown,
+        smoke_results={}, health_result=health, risks=[],
+        selected_functions=["analog_simulation"], functions_cfg={},
+    )
+    assert "Match: UNKNOWN" in html_unknown
+
+
+def test_gears_may_be_affected_only_when_relevance_positive():
+    """'(may be affected)' appears only on tools with relevance > 0 adjacent to a jammed gear."""
+    manifest = {
+        "schema_version": "1.0",
+        "tools": {
+            "ngspice": "38",
+            "kicad": "7.0.10",
+            "ghdl": "2.0.0",
+            "verilator": "4.228",
+            "python": "3.10.12",
+        },
+    }
+    fp = FingerprintResult("abc", "abc", "readable", "{}")
+    health = SystemHealthResult({}, True, "WORKING")
+
+    smoke_results = {
+        "ngspice": ToolSmokeResult("ngspice", [], "HEALTHY"),
+        "kicad": ToolSmokeResult("kicad", [], "UNHEALTHY"),  # JAMMED!
+        "ghdl": ToolSmokeResult("ghdl", [], "HEALTHY"),
+        "verilator": ToolSmokeResult("verilator", [], "HEALTHY"),
+        "python": ToolSmokeResult("python", [], "HEALTHY"),
+    }
+
+    # Case 1: ngspice has relevance > 0, ghdl has relevance == 0
+    # gears_order = ["ngspice", "kicad", "ghdl", "verilator", "python"]
+    # kicad is index 1; neighbours are ngspice (index 0) and ghdl (index 2).
+    functions_cfg_single = {
+        "analog_simulation": {"ngspice": 0.5, "python": 0.3},
+    }
+    html_case1 = render_gears_html(
+        manifest=manifest,
+        fingerprint_result=fp,
+        match_result=None,
+        smoke_results=smoke_results,
+        health_result=health,
+        risks=[],
+        selected_functions=["analog_simulation"],
+        functions_cfg=functions_cfg_single,
+    )
+
+    # ngspice (relevance 0.5 > 0) gets (may be affected)
+    # ghdl (relevance 0.0) does NOT get (may be affected)
+    assert html_case1.count("(may be affected)") == 1
+    ngspice_pos = html_case1.find(">ngspice<")
+    kicad_pos = html_case1.find(">kicad<")
+    affected_pos = html_case1.find("(may be affected)")
+    assert ngspice_pos < affected_pos < kicad_pos, "Expected (may be affected) under ngspice"
+
+    # Case 2: Neither neighbour is relevant (relevance == 0 for both ngspice and ghdl)
+    functions_cfg_zero = {
+        "digital_simulation": {"python": 0.3},  # neither ngspice nor ghdl has weight
+    }
+    html_case2 = render_gears_html(
+        manifest=manifest,
+        fingerprint_result=fp,
+        match_result=None,
+        smoke_results=smoke_results,
+        health_result=health,
+        risks=[],
+        selected_functions=["digital_simulation"],
+        functions_cfg=functions_cfg_zero,
+    )
+    # Since neither neighbour has relevance > 0, '(may be affected)' must NOT appear at all!
+    assert "(may be affected)" not in html_case2
+
+    # Case 3: Both neighbours are relevant (relevance > 0 for both ngspice and ghdl)
+    functions_cfg_both = {
+        "analog_simulation": {"ngspice": 0.5, "ghdl": 0.4},
+    }
+    html_case3 = render_gears_html(
+        manifest=manifest,
+        fingerprint_result=fp,
+        match_result=None,
+        smoke_results=smoke_results,
+        health_result=health,
+        risks=[],
+        selected_functions=["analog_simulation"],
+        functions_cfg=functions_cfg_both,
+    )
+    assert html_case3.count("(may be affected)") == 2
+

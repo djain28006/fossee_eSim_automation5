@@ -1,1 +1,83 @@
-[]
+[
+  {
+    "fingerprint": "fadfa7fa6b9b4a72969db391bdbea12d38cf13ad71d1002697aebf37e1a82926",
+    "short_id": "fadfa7fa",
+    "manifest": {
+      "schema_version": 1,
+      "os": "ubuntu",
+      "os_version": "22.04",
+      "arch": "x86_64",
+      "python": "3.10",
+      "esim": "unknown",
+      "tools": {
+        "ghdl": "not-installed",
+        "kicad": "not-installed",
+        "ngspice": "36",
+        "python": "3.10",
+        "verilator": "not-installed"
+      }
+    },
+    "status": "verified",
+    "verified_by": "local",
+    "verified_at": "2026-11-20T03:22:39.793862+00:00",
+    "test_summary": {
+      "status": "verified",
+      "selected_functions": [
+        "analog_simulation"
+      ],
+      "mandatory_tools": [
+        "ngspice",
+        "python"
+      ],
+      "l4_status": "SKIPPED",
+      "tools": {
+        "ngspice": {
+          "overall": "HEALTHY",
+          "levels": {
+            "L1": "PASS",
+            "L2": "PASS",
+            "L3": "PASS",
+            "L4": "SKIPPED"
+          }
+        },
+        "kicad": {
+          "overall": "NOT_INSTALLED",
+          "levels": {
+            "L1": "FAIL",
+            "L2": "SKIPPED",
+            "L3": "SKIPPED",
+            "L4": "SKIPPED"
+          }
+        },
+        "ghdl": {
+          "overall": "NOT_TESTED",
+          "levels": {
+            "L1": "FAIL",
+            "L2": "SKIPPED",
+            "L3": "SKIPPED",
+            "L4": "SKIPPED"
+          }
+        },
+        "verilator": {
+          "overall": "NOT_TESTED",
+          "levels": {
+            "L1": "FAIL",
+            "L2": "SKIPPED",
+            "L3": "SKIPPED",
+            "L4": "SKIPPED"
+          }
+        },
+        "python": {
+          "overall": "HEALTHY",
+          "levels": {
+            "L1": "PASS",
+            "L2": "PASS",
+            "L3": "PASS",
+            "L4": "SKIPPED"
+          }
+        }
+      }
+    },
+    "source": "local"
+  }
+]
