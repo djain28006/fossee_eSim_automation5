@@ -172,7 +172,7 @@ def _search_winreg(tool_name: str, bin_name: str) -> list[str]:
             except (FileNotFoundError, OSError, PermissionError):
                 pass
 
-    return candidates
+    return list(dict.fromkeys(candidates))
 
 
 def _bounded_search(

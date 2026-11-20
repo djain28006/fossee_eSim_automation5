@@ -136,3 +136,52 @@ def test_discovery_found_broken_when_executable_fails_regex(tmp_path: Path) -> N
     assert result.status == "FOUND_BROKEN"
     assert result.path == sys.executable
     assert result.normalised_version is None
+
+
+def test_search_winreg_safe_execution() -> None:
+    """Verify _search_winreg executes without error on any platform."""
+    from esim_tm.discovery import _search_winreg
+
+    # Even on non-Windows or Windows with no such keys, it must return a list safely
+    results = _search_winreg("nonexistent_tool_xyz", "nonexistent_bin_xyz")
+    assert isinstance(results, list)
+
+
+def test_discovery_stage_registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify that stage 5 (Windows registry) successfully resolves a tool."""
+    import sys
+    from esim_tm.discovery import discover_tool
+
+    # Create a mock valid executable script
+    mock_bin = tmp_path / "mock_reg_tool.py"
+    mock_bin.write_text('import sys\nsys.stdout.write("RegTool 4.2.1\\n")\n', encoding="utf-8")
+
+    # Force platform to win32 for the discovery logic
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    # Mock _search_winreg to return sys.executable
+    monkeypatch.setattr(
+        "esim_tm.discovery._search_winreg",
+        lambda tool_name, bin_name: [sys.executable],
+    )
+
+    tool_cfg = {
+        "version_cmd": ["reg_tool_bin_not_in_path", str(mock_bin)],
+        "version_regex": r"RegTool\s+(\d+(?:\.\d+)*)",
+        "default_paths_windows": [],
+        "default_paths_linux": [],
+        "default_paths_mac": [],
+    }
+    settings = {
+        "version_cmd_timeout_seconds": 2,
+        "fingerprint_granularity": "minor",
+        "discovery_search_dirs": [],
+    }
+
+    # which should fail since mock_reg_tool is not in PATH
+    result = discover_tool("reg_tool", tool_cfg, settings=settings)
+    assert result.status == "FOUND"
+    assert result.source == "registry"
+    assert result.raw_version == "4.2.1"
+    assert result.normalised_version == "4.2"
+    assert any(t.step == "registry" and t.outcome == "MATCH" for t in result.trace)

@@ -192,3 +192,34 @@ def test_parallel_runner_returns_deterministic_order() -> None:
     # Order must strictly match tools_cfg keys
     assert list(results.keys()) == list(tools_cfg.keys())
     assert len(trace) > 0
+
+
+def test_l3_missing_binary_paths() -> None:
+    """Verify L3 testers return clean FAIL without raising when binary path does not exist."""
+    from esim_tm.smoke.generic import test_ghdl_l3, test_kicad_l3, test_python_l3, test_verilator_l3
+
+    for tester in (test_ghdl_l3, test_kicad_l3, test_python_l3, test_verilator_l3):
+        status, reason, _ = tester("/nonexistent/bin/path", timeout=1.0)
+        assert status == "FAIL"
+        assert "not found" in reason
+
+
+def test_real_python_l3_execution() -> None:
+    """Verify real Python L3 functional check imports core libraries."""
+    import sys
+    from esim_tm.smoke.generic import test_python_l3
+
+    status, reason, _ = test_python_l3(sys.executable, timeout=5.0)
+    assert status == "PASS"
+    assert "imported successfully" in reason
+
+
+@pytest.mark.skipif(not shutil.which("ghdl"), reason="ghdl not installed on system")
+def test_real_ghdl_l3_simulation_if_present() -> None:
+    """Verify real GHDL L3 test completes analysis and simulation if ghdl binary is present."""
+    from esim_tm.smoke.generic import test_ghdl_l3
+
+    bin_path = shutil.which("ghdl")
+    status, reason, _ = test_ghdl_l3(bin_path, timeout=10.0)
+    assert status == "PASS"
+

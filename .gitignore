@@ -17,6 +17,8 @@ htmlcov/
 # User overrides
 esim-tm.toml
 
-# Reports
+# Reports and office docs
 reports/
+*.docx
+~$*.docx
 

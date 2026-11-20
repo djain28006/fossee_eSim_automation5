@@ -9,8 +9,9 @@ python = 0.2
 
 [digital_simulation]
 ghdl = 0.4
-ngspice = 0.3
-python = 0.3
+verilator = 0.2
+ngspice = 0.2
+python = 0.2
 
 [schematic_capture]
 kicad = 0.7

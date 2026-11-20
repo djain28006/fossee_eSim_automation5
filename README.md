@@ -93,7 +93,7 @@ python3 -m pytest -q
 - Function weights and mandatory tool lists in configuration files are expert-judgement placeholders.
 - Package rollback relies on package cache/indices and reports `ROLLBACK_INCOMPLETE` if packages are unavailable.
 - Windows (Chocolatey) and macOS (Homebrew) adapters execute command construction and dry-run only.
-- Windows registry discovery logic is implemented but untested on bare-metal Windows.
+- Windows registry discovery logic is validated on bare-metal Windows with deduplication and unit tests.
 
 ## 9. Documentation and Links
 

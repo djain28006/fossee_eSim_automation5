@@ -260,8 +260,9 @@ class TransactionManager:
 
         # Best-effort package caching of CURRENT version
         cached_file_path: Optional[str] = None
-        if prev_installed_v:
-            cached_file_path = self.adapter.download(pkg_name, prev_installed_v, dest_dir=self.cache_dir)
+        pkg_version_to_cache = self.adapter.installed_version(pkg_name) or prev_installed_v
+        if pkg_version_to_cache:
+            cached_file_path = self.adapter.download(pkg_name, pkg_version_to_cache, dest_dir=self.cache_dir)
             if cached_file_path:
                 actions_log.append(f"Cached current version package: {cached_file_path}")
             else:
