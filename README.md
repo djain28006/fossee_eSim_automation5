@@ -10,7 +10,7 @@ A tool management system for discovering, verifying, configuring, and managing e
 | **Candidate** | Danish Sanjay Jain |
 | **Email** | danishsjain@gmail.com |
 | **College** | SVKM's Dwarkadas J. Sanghvi College of Engineering |
-| **Date** | 20/11/2026 |
+| **Date** | 22/11/2026 |
 | **Live Web Interface** | https://esimfosseedjain.vercel.app |
 | **Video Demonstration** | [YouTube Video Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) |
 | **Presentation Slides** | [Google Slides Presentation](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) |
