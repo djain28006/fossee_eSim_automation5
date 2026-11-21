@@ -180,7 +180,7 @@ All commands support `--json` for machine-readable output. Full CLI reference: [
 ## Limitations
 
 - **Windows/macOS installation** — Chocolatey and Homebrew adapters provide command construction and dry-run only; native live installation is not yet validated.
-- **eSim GUI interactive execution** — While the eSim headless application simulation workflow is fully verified, interactive Qt GUI widgets (`DockArea`, `eeschema`) require an active desktop session with PyQt6 installed.
+- **eSim GUI interactive execution** — Fully verified in Docker with Xvfb virtual display: the real eSim PyQt6 application launches, opens the RC project, triggers Ngspice simulation via the GUI Simulate action, and renders waveform plots in the DockArea. Screenshots captured as evidence (see [docs/ESIM_INTEGRATION.md](docs/ESIM_INTEGRATION.md#5-real-interactive-gui-simulation-docker--xvfb--novnc)).
 - **KiCad** — Not installed in the Docker validation environment; `pcb_design` and `schematic_capture` workflows are reported as `BROKEN` accordingly.
 - **Verilator telemetry status** — L1–L3 smoke tests all pass (`HEALTHY`), but the live dashboard flags it as `DEGRADED` because it was not present in the closest registry entry. This is correct risk-engine behaviour, not a defect.
 

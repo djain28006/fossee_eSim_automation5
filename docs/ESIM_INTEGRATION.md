@@ -101,9 +101,105 @@ In eSim, external tools are not hardcoded to fixed paths. They are resolved via:
 
 ---
 
-## 5. Verification Commands & Evidence
+## 5. Real Interactive GUI Simulation (Docker + Xvfb + noVNC)
 
-### 5.1 CLI Command: `esim-check`
+The eSim GUI was launched and operated as a **real interactive PyQt6 desktop application** inside a Docker container using a virtual X11 display, proving full end-to-end GUI simulation capability.
+
+### 5.1 Virtual Desktop Stack
+
+| Component | Command / Config |
+|---|---|
+| **Virtual Display** | `Xvfb :99 -screen 0 1920x1080x24 -ac +extension GLX +render -noreset` |
+| **Window Manager** | `openbox` |
+| **VNC Server** | `x11vnc -display :99 -forever -nopw -rfbport 5900 -shared` |
+| **WebSocket Proxy** | `websockify --web /usr/share/novnc 6080 localhost:5900` |
+| **Host Access** | `127.0.0.1:6080` via `alpine/socat` proxy container → `http://localhost:6080/vnc.html` |
+
+### 5.2 GUI Dependencies (Installed in Container)
+
+| Package | Version |
+|---|---|
+| PyQt6 | 6.12.1 (Qt Runtime 6.12.0) |
+| matplotlib | 3.10.9 |
+| numpy | 2.2.6 |
+| scipy | 1.15.3 |
+
+System packages: `xvfb`, `x11vnc`, `novnc`, `websockify`, `openbox`, `libgl1`, `libegl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-icccm4`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-randr0`, `libxcb-render-util0`, `libxcb-shape0`, `libxcb-xfixes0`, `libxcb-xinerama0`, `libxcb-xkb1`, `libdbus-1-3`.
+
+### 5.3 GUI Workflow Execution
+
+Script: [`scripts/test_esim_gui_workflow.py`](../scripts/test_esim_gui_workflow.py)
+
+The script performs the following **through the real eSim GUI**, not via CLI or mocked interfaces:
+
+1. Creates `QApplication` and configures eSim workspace (`~/.esim/workspace.txt`).
+2. Pre-sets `QSettings` to skip the "Do you want Ngspice plots?" modal dialog.
+3. Copies `Examples/RC` to an isolated temp directory (clean raw/plot state).
+4. Instantiates `Application()` — the actual eSim main window with toolbars, project explorer, and dock area.
+5. Opens the RC project via `OpenProjectInfo().body()` and `set_current_project()`.
+6. **Triggers simulation** via `app_view.ngspice.trigger()` — the real Simulate menu action.
+7. Waits for `simulationEndSignal` (Qt signal) via event loop — simulation completed in **9.13 s** with exit code **0**.
+8. Verifies `RC.raw` (2706 bytes) and `plot_data_v.txt` (84 lines) generation.
+9. Verifies the `Plotting-RC-*` dock widget exists in `DockArea._docks`.
+10. Captures 3 screenshots via `QScreen.grabWindow()` and `QWidget.grab()`.
+
+### 5.4 `esim-check` Output (With Display Server)
+
+```text
+GUI & Interactive Capability:
+  PyQt6 Available: YES
+  Display Server:  YES
+  GUI Interactive: SUPPORTED
+```
+
+### 5.5 Screenshot Evidence
+
+| Screenshot | Description | Size |
+|---|---|---|
+| [`esim_gui_desktop.png`](esim_gui_desktop.png) | Full 1920×1080 virtual desktop with eSim | 144,017 bytes |
+| [`esim_gui_window.png`](esim_gui_window.png) | eSim application window (toolbars, project explorer, docks) | 137,708 bytes |
+| [`esim_gui_waveform.png`](esim_gui_waveform.png) | RC waveform plotting dock (matplotlib canvas in DockArea) | 54,066 bytes |
+
+### 5.6 Startup & Shutdown Commands
+
+```bash
+# === Startup ===
+# 1. Start virtual display
+docker exec -d esim-live-test bash -c \
+  "Xvfb :99 -screen 0 1920x1080x24 -ac +extension GLX +render -noreset"
+
+# 2. Start window manager, VNC server, and websocket proxy
+docker exec -d -e DISPLAY=:99 esim-live-test bash -c \
+  "openbox & x11vnc -display :99 -forever -nopw -rfbport 5900 -shared & \
+   websockify --web /usr/share/novnc 6080 localhost:5900 &"
+
+# 3. Expose noVNC on host localhost only
+docker run -d --name esim-novnc-proxy \
+  -p 127.0.0.1:6080:6080 alpine/socat \
+  tcp-listen:6080,fork,reuseaddr tcp-connect:172.17.0.2:6080
+
+# Access noVNC: http://127.0.0.1:6080/vnc.html
+
+# === Launch eSim GUI ===
+docker exec -e DISPLAY=:99 \
+  -e PYTHONPATH=/opt/eSim-master/eSim-master/src/frontEnd:/opt/eSim-master/eSim-master/src \
+  esim-live-test python3 /opt/eSim-master/eSim-master/src/frontEnd/Application.py
+
+# === Run automated GUI simulation workflow ===
+docker exec -e DISPLAY=:99 \
+  -e PYTHONPATH=/opt/eSim-master/eSim-master/src/frontEnd:/opt/eSim-master/eSim-master/src \
+  esim-live-test python3 /work/scripts/test_esim_gui_workflow.py
+
+# === Shutdown ===
+docker rm -f esim-novnc-proxy
+docker exec esim-live-test bash -c "killall websockify x11vnc openbox Xvfb 2>/dev/null || true"
+```
+
+---
+
+## 6. Verification Commands & Evidence
+
+### 6.1 CLI Command: `esim-check`
 ```bash
 python3 -m esim_tm esim-check
 ```
@@ -146,7 +242,7 @@ eSim Simulation Workflow Verification (Project: RC):
 ================================================================================
 ```
 
-### 5.2 L4 Status in `doctor`
+### 6.2 L4 Status in `doctor`
 ```bash
 python3 -m esim_tm doctor --functions analog_simulation
 ```
