@@ -259,10 +259,11 @@ def run_tool_smoke_test(
             trace.add("L4", tool, "SKIPPED", "not run: L3 failed", 0.0)
         return ToolSmokeResult(tool=tool, levels=levels, overall="UNHEALTHY")
 
-    # 5. Level 4: Integration (always SKIPPED)
+    # 5. Level 4: Integration
     l4 = check_l4_integration(tool, discovery_result.path)
     levels.append(l4)
     if trace is not None:
-        trace.add("L4", tool, "SKIPPED", l4.reason, 0.0)
+        trace.add("L4", tool, l4.status, l4.reason, l4.duration_ms)
 
-    return ToolSmokeResult(tool=tool, levels=levels, overall="HEALTHY")
+    overall = "UNHEALTHY" if l4.status == "FAIL" else "HEALTHY"
+    return ToolSmokeResult(tool=tool, levels=levels, overall=overall)

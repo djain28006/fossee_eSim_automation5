@@ -128,3 +128,54 @@ def test_check_l4_integration_returns_level_result() -> None:
     res_ng = check_l4_integration("ngspice", ngspice_bin)
     assert res_ng.level == "L4"
     assert res_ng.status in ("PASS", "SKIPPED", "FAIL")
+
+
+def test_check_l4_cannot_pass_when_workflow_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify L4 cannot report PASS when the simulation workflow fails or crashes."""
+    from unittest.mock import MagicMock
+    from esim_tm.esim_int import ESimInstallation, ESimWorkflowResult
+    import esim_tm.smoke.base as smoke_base
+
+    # Case 1: detect_esim returns valid installation, but run_esim_simulation_workflow fails
+    fake_inst = ESimInstallation(
+        root=Path("/fake/esim"),
+        version="2.6.1",
+        src_dir=Path("/fake/esim/src"),
+        examples_dir=Path("/fake/esim/Examples"),
+        library_dir=Path("/fake/esim/library"),
+        is_valid=True,
+        detection_source="test",
+    )
+    failed_sim = ESimWorkflowResult(
+        success=False,
+        workflow_level="headless_application_workflow",
+        project="RC",
+        ngspice_bin="ngspice",
+        returncode=1,
+        raw_file_generated=False,
+        raw_file_size=0,
+        plot_data_generated=False,
+        plot_data_rows=0,
+        error_message="Simulation engine crashed with code 1",
+    )
+
+    import esim_tm.esim_int as esim_int_mod
+    monkeypatch.setattr(esim_int_mod, "detect_esim_installation", lambda: fake_inst)
+    monkeypatch.setattr(esim_int_mod, "run_esim_simulation_workflow", lambda *a, **kw: failed_sim)
+
+    res = smoke_base.check_l4_integration("ngspice", "/fake/bin/ngspice")
+    assert res.level == "L4"
+    assert res.status == "FAIL"
+    assert res.status != "PASS"
+    assert "Simulation engine crashed" in res.reason
+
+    # Case 2: workflow raises unexpected Exception -> returns SKIPPED, never PASS
+    def _raise(*a, **kw):
+        raise RuntimeError("Unexpected pipeline failure")
+
+    monkeypatch.setattr(esim_int_mod, "run_esim_simulation_workflow", _raise)
+    res_exc = smoke_base.check_l4_integration("ngspice", "/fake/bin/ngspice")
+    assert res_exc.level == "L4"
+    assert res_exc.status == "SKIPPED"
+    assert res_exc.status != "PASS"
+
