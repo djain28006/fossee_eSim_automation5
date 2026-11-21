@@ -14,7 +14,7 @@ A tool management system for discovering, verifying, configuring, and managing e
 | **Live Web Interface** | https://esimfosseedjain.vercel.app |
 | **Video Demonstration** | [YouTube Video Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) |
 | **Presentation Slides** | [Google Slides Presentation](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) |
-| **Repository Access** | Private repository; access invitation sent to GitHub user Eyantra698Sumanto |
+| **Repository Access** | Private repository; access invitation sent to GitHub user Eyantra698Sumanto and OfficialVarad’s|
 
 ## 2. What It Does
 
