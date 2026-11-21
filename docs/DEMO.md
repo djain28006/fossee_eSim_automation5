@@ -282,13 +282,32 @@ TIME                 ACTION     TOOL       OUTCOME    DETAILS
 ================================================================================
 ```
 
-Clear failed fingerprint blocks if re-testing:
-```bash
+# Clear failed fingerprint blocks if re-testing:
 python3 -m esim_tm history --clear-failures --yes
 ```
 *Expected Output:*
 ```text
 [+] Cleared 1 failed fingerprint records from local database.
+```
+
+---
+
+## Step 11: Configuration Validation & User-Level PATH Management (30s)
+
+Inspect user PATH environment entries, validate `esim-tm.toml` overrides, and generate portable export snippets:
+
+```bash
+# 1. Inspect PATH entries with detection of EDA tool binaries
+python3 -m esim_tm path list
+
+# 2. Validate user override configuration without mutating system
+python3 -m esim_tm config validate
+
+# 3. Safely preview adding tool directory to PATH (duplicate-safe, non-destructive)
+python3 -m esim_tm path add /usr/local/bin --dry-run
+
+# 4. Generate portable shell export snippet
+python3 -m esim_tm path export
 ```
 
 ---
@@ -307,7 +326,7 @@ rm -rf logs/esim-tm.log
 # Verify all unit tests continue to pass with 100% integrity
 pytest -v
 ```
-*Expected Result: All 119 unit tests pass.*
+*Expected Result: All 133 unit tests pass.*
 
 ---
 

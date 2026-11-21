@@ -27,6 +27,16 @@ from esim_tm.matching import MatchResult, match_environment
 from esim_tm.registry import add_verified, load_registry, lookup
 from esim_tm.report import build_report_data, render_json, render_text
 from esim_tm.risk import ToolRisk, assess_environment_risks
+from esim_tm.path_mgr import (
+    add_path_entry,
+    backup_path,
+    generate_export_snippet,
+    get_current_path_entries,
+    inspect_path,
+    remove_path_entry,
+    restore_path,
+    validate_override_config,
+)
 from esim_tm.smoke.runner import run_all_smoke_tests
 from esim_tm.trace import Trace
 from esim_tm.transaction import TransactionManager
@@ -857,6 +867,114 @@ def cmd_ui(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_path(args: argparse.Namespace) -> int:
+    """Handle 'path' command: inspect, add, remove, export, and backup/restore PATH."""
+    action = getattr(args, "path_action", "list") or "list"
+    tools_cfg = load_tools(args.config_dir, args.override)
+
+    if action == "list":
+        entries = inspect_path(tools_cfg)
+        if args.json:
+            sys.stdout.write(json.dumps([e.to_dict() for e in entries], indent=2) + "\n")
+        else:
+            lines = [
+                "=" * 80,
+                f"{'PATH ENTRY':<45} {'EXISTS':<8} {'CRITICAL':<10} {'TOOLS DETECTED'}",
+                "-" * 80,
+            ]
+            for e in entries:
+                ex_str = "YES" if e.exists else "no"
+                crit_str = "YES" if e.is_critical else "no"
+                tools_str = ", ".join(e.tools_found) if e.tools_found else "-"
+                disp_path = e.path if len(e.path) <= 43 else "..." + e.path[-40:]
+                lines.append(f"{disp_path:<45} {ex_str:<8} {crit_str:<10} {tools_str}")
+            lines.append("=" * 80)
+            sys.stdout.write("\n".join(lines) + "\n")
+        return 0
+
+    elif action == "add":
+        cand = getattr(args, "dir", "")
+        prepend = not getattr(args, "append", False)
+        dry_run = getattr(args, "dry_run", False)
+        ok, msg, resulting = add_path_entry(cand, prepend=prepend, dry_run=dry_run)
+        if args.json:
+            sys.stdout.write(json.dumps({"success": ok, "message": msg, "path": resulting}, indent=2) + "\n")
+        else:
+            sys.stdout.write(f"{msg}\n")
+        return 0 if ok else 1
+
+    elif action == "remove":
+        target = getattr(args, "dir", "")
+        dry_run = getattr(args, "dry_run", False)
+        ok, msg, resulting = remove_path_entry(target, dry_run=dry_run)
+        if args.json:
+            sys.stdout.write(json.dumps({"success": ok, "message": msg, "path": resulting}, indent=2) + "\n")
+        else:
+            sys.stdout.write(f"{msg}\n")
+        return 0 if ok else 1
+
+    elif action == "export":
+        shell = getattr(args, "shell", "auto")
+        entries = get_current_path_entries()
+        snippet = generate_export_snippet(entries, shell=shell)
+        if args.json:
+            sys.stdout.write(json.dumps({"shell": shell, "snippet": snippet}, indent=2) + "\n")
+        else:
+            sys.stdout.write(f"{snippet}\n")
+        return 0
+
+    elif action == "backup":
+        ok, msg = backup_path(getattr(args, "backup_file", None))
+        if args.json:
+            sys.stdout.write(json.dumps({"success": ok, "message": msg}, indent=2) + "\n")
+        else:
+            sys.stdout.write(f"{msg}\n")
+        return 0 if ok else 1
+
+    elif action == "restore":
+        dry_run = getattr(args, "dry_run", False)
+        ok, msg = restore_path(getattr(args, "backup_file", None), dry_run=dry_run)
+        if args.json:
+            sys.stdout.write(json.dumps({"success": ok, "message": msg}, indent=2) + "\n")
+        else:
+            sys.stdout.write(f"{msg}\n")
+        return 0 if ok else 1
+
+    return 0
+
+
+def cmd_config(args: argparse.Namespace) -> int:
+    """Handle 'config' command: validate and report user override configuration."""
+    tools_cfg = load_tools(args.config_dir, args.override)
+    res = validate_override_config(args.override, tools_cfg=tools_cfg)
+    if args.json:
+        sys.stdout.write(json.dumps(res.to_dict(), indent=2) + "\n")
+    else:
+        lines = [
+            "=" * 80,
+            "eSim User Override Configuration Validation (esim-tm.toml)",
+            "=" * 80,
+            f"Override File: {res.override_file}",
+            f"Exists:        {'YES' if res.exists else 'no'}",
+            f"Status:        {'VALID' if res.is_valid else 'INVALID'}",
+        ]
+        if res.tools_checked:
+            lines.append(f"Tools Checked: {', '.join(res.tools_checked)}")
+        if res.warnings:
+            lines.append("-" * 80)
+            lines.append("Warnings:")
+            for w in res.warnings:
+                lines.append(f"  * [WARN] {w}")
+        if res.errors:
+            lines.append("-" * 80)
+            lines.append("Errors:")
+            for err in res.errors:
+                lines.append(f"  * [ERROR] {err}")
+        lines.append("=" * 80)
+        sys.stdout.write("\n".join(lines) + "\n")
+    return 0 if res.is_valid else 1
+
+
 EPILOG = """Exit codes:
   0  Success / healthy / action completed
   1  Problem found / degraded or broken health / action refused
@@ -1103,6 +1221,41 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip live environment detection and use offline presets only",
     )
 
+    # path subcommand
+    parser_path = subparsers.add_parser(
+        "path",
+        parents=[common],
+        help="Inspect, add, remove, export, and safely restore user-level PATH entries",
+    )
+    path_subs = parser_path.add_subparsers(dest="path_action")
+    path_subs.add_parser("list", parents=[common], help="List all directories currently in PATH and detected EDA tools")
+
+    p_add = path_subs.add_parser("add", parents=[common], help="Safely add directory to PATH without duplicates")
+    p_add.add_argument("dir", help="Directory path to add to PATH")
+    p_add.add_argument("--append", action="store_true", help="Append to end of PATH (default: prepend)")
+    p_add.add_argument("--dry-run", action="store_true", help="Simulate addition without modifying session PATH")
+
+    p_rem = path_subs.add_parser("remove", parents=[common], help="Safely remove directory from PATH")
+    p_rem.add_argument("dir", help="Directory path to remove from PATH")
+    p_rem.add_argument("--dry-run", action="store_true", help="Simulate removal without modifying session PATH")
+
+    p_exp = path_subs.add_parser("export", parents=[common], help="Generate shell export snippet for current PATH")
+    p_exp.add_argument("--shell", choices=["auto", "sh", "ps1", "cmd"], default="auto", help="Target shell syntax")
+
+    path_subs.add_parser("backup", parents=[common], help="Save a backup snapshot of current PATH")
+
+    p_res = path_subs.add_parser("restore", parents=[common], help="Restore PATH from last backup snapshot")
+    p_res.add_argument("--dry-run", action="store_true", help="Simulate restore without modifying session PATH")
+
+    # config subcommand
+    parser_config = subparsers.add_parser(
+        "config",
+        parents=[common],
+        help="Validate and inspect user override configuration (esim-tm.toml)",
+    )
+    config_subs = parser_config.add_subparsers(dest="config_action")
+    config_subs.add_parser("validate", parents=[common], help="Validate esim-tm.toml configuration and file paths")
+
     return parser
 
 
@@ -1145,6 +1298,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_rollback(args)
         if args.command == "ui":
             return cmd_ui(args)
+        if args.command == "path":
+            return cmd_path(args)
+        if args.command == "config":
+            return cmd_config(args)
         parser.print_help()
         return 1
     except Exception as exc:

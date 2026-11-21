@@ -41,10 +41,10 @@ eSim integrates independent external tools (Ngspice, KiCad, GHDL, Verilator, Pyt
 | :--- | :--- | :--- |
 | **Req 1: Tool Installation & Versioning** | **Implemented** | Linux/APT live; Windows and macOS dry-run only.<br>`python3 -m esim_tm install ngspice --dry-run` |
 | **Req 2: Update & Upgrade** | **Implemented** | Linux/APT candidate inspection and prioritisation.<br>`python3 -m esim_tm check-updates --force` |
-| **Req 3: Configuration Handling** | **Partial** | Tool discovery, validation, and user override TOML (`esim-tm.toml`). No system PATH manipulation.<br>`python3 -m esim_tm discover` |
+| **Req 3: Configuration Handling** | **Implemented** | Tool discovery, validation, user override (`esim-tm.toml`) validation, and safe user-level PATH management with export and backup/restore.<br>`python3 -m esim_tm path list` / `python3 -m esim_tm config validate` |
 | **Req 4: Dependency Checker** | **Implemented** | 4-level smoke testing, missing-tool alerts, function health evaluation.<br>`python3 -m esim_tm doctor` |
 | **Req 5: User Interface** | **Implemented** | CLI, SQLite history log, text/JSON reports, and SVG/HTML watch dashboards.<br>`python3 -m esim_tm doctor --gears` / `python3 -m esim_tm ui --no-browser` |
-| **Req 6 (Optional): Cross-Platform Support** | **Partial** | APT live; Chocolatey and Homebrew command construction & dry-run; Windows Registry discovery validated live.<br>`python -m esim_tm discover` (Windows) |
+| **Req 6 (Optional): Cross-Platform Support** | **Partial** | APT live; Chocolatey & Homebrew command generation, search, info, and dry-run validation; Windows Registry discovery validated live.<br>`python -m esim_tm path list` (Windows) |
 
 ---
 
@@ -103,7 +103,11 @@ python3 -m esim_tm doctor --functions analog_simulation
 # 5. Check available updates with pre-flight risk evaluation
 python3 -m esim_tm check-updates --force
 
-# 6. Safe dry-run package operation (simulated, no system modifications)
+# 6. Safe user-level PATH inspection and configuration validation
+python3 -m esim_tm path list
+python3 -m esim_tm config validate
+
+# 7. Safe dry-run package operation (simulated, no system modifications)
 python3 -m esim_tm install ngspice --dry-run
 ```
 
@@ -119,7 +123,8 @@ python3 -m pytest -v
 ```
 
 ### Verified Results
-- **Ubuntu 22.04 LTS (Docker, Python 3.10):** `119 passed` in 6.11s (100% pass rate across all 119 collected tests).
+- **Ubuntu 22.04 LTS (Docker, Python 3.10):** `133 passed` (100% pass rate across all 133 collected tests).
+- **Windows 11 (Bare-metal host, Python 3.10/3.11):** `131 passed, 2 skipped` (the 2 skipped tests require live Linux root/APT access).
 
 ---
 
