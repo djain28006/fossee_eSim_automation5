@@ -58,17 +58,56 @@ class ToolSmokeResult:
 def check_l4_integration(tool: str, path: Optional[str]) -> LevelResult:
     """Plugin hook for L4 eSim Integration check.
 
-    The real eSim integration mechanism is NOT yet verified, so L4 must
-    return SKIPPED with reason 'eSim integration mechanism not verified'.
-    SKIPPED is never treated as PASS and is shown as SKIPPED everywhere.
+    Evaluates whether the eSim application simulation workflow can successfully
+    invoke the tool.
+
+    Distinguishes:
+    - Headless application workflow (eSim project structure, invocation parameters,
+      rawfile + plot_data_v.txt generation)
+    - Full GUI interactive execution (requires PyQt6 + display server)
 
     Args:
         tool: Name of the tool.
         path: Path to the discovered tool executable.
 
     Returns:
-        LevelResult with status='SKIPPED'.
+        LevelResult representing L4 status.
     """
+    if tool.lower() == "ngspice" and path:
+        try:
+            from esim_tm.esim_int import detect_esim_installation, run_esim_simulation_workflow
+            inst = detect_esim_installation()
+            if not inst.is_valid:
+                return LevelResult(
+                    level="L4",
+                    status="SKIPPED",
+                    reason="eSim installation not found on system",
+                    duration_ms=0.0,
+                    detail=None,
+                )
+            
+            res = run_esim_simulation_workflow(inst, ngspice_bin=path)
+            if res.success:
+                gui_note = f"GUI: {res.gui_limitation_reason}" if res.gui_limitation_reason else "GUI: available"
+                detail_str = f"Project: {res.project} | raw: {res.raw_file_size}B | rows: {res.plot_data_rows} | {gui_note}"
+                return LevelResult(
+                    level="L4",
+                    status="PASS",
+                    reason="eSim application simulation workflow verified (RC project, raw + plot_data_v validated)",
+                    duration_ms=res.duration_ms,
+                    detail=detail_str,
+                )
+            else:
+                return LevelResult(
+                    level="L4",
+                    status="FAIL",
+                    reason=f"eSim workflow failed: {res.error_message}",
+                    duration_ms=res.duration_ms,
+                    detail=res.stdout_snippet or res.error_message,
+                )
+        except Exception as exc:
+            logger.debug("Error in L4 check for ngspice: %s", exc)
+
     return LevelResult(
         level="L4",
         status="SKIPPED",

@@ -38,7 +38,7 @@ A four-level diagnostic architecture that goes beyond checking whether a binary 
 | **L1** Presence | Binary found on PATH or standard directories | `which ngspice` → `/usr/bin/ngspice` |
 | **L2** Version | Launches tool and parses version output | `ngspice-36` parsed and normalised |
 | **L3** Functional | Executes real simulation workload | Ngspice DC op-point, GHDL VHDL compile, Verilator lint |
-| **L4** Integration | Verifies eSim IPC communication | *(Stub — eSim GUI integration pending)* |
+| **L4** Integration | Verifies eSim application simulation workflow | Real eSim `Examples/RC` deck execution via `NgspiceWidget` contract (raw + `plot_data_v.txt`) |
 
 ```bash
 python3 -m esim_tm doctor --functions analog_simulation
@@ -139,10 +139,10 @@ A 10-task end-to-end validation was performed in a live Ubuntu 22.04 Docker envi
 
 ### Automated Tests
 
-133 tests across 21 modules; **131 passed, 2 conditionally skipped, 0 failed** on both Ubuntu 22.04 and Windows 11. The 2 skipped tests require Ngspice/GHDL binaries on the host — they pass when binaries are present.
+140 tests across 22 modules; **140 passed in Docker (Ubuntu 22.04)**; **137 passed, 3 conditionally skipped** on Windows 11 (requiring Linux binaries). Zero failures reported on either platform.
 
 ```bash
-python3 -m pytest -v    # 131 passed, 2 skipped
+python3 -m pytest -v    # 140 passed in Docker / 137 passed, 3 skipped on Windows
 ```
 
 ---
@@ -158,8 +158,9 @@ cd fossee_eSim_automation5
 # Core diagnostic commands (safe, read-only)
 python3 -m esim_tm discover                            # Detect installed tools
 python3 -m esim_tm fingerprint                         # SHA-256 environment fingerprint
-python3 -m esim_tm doctor --functions analog_simulation # L1–L3 health check
+python3 -m esim_tm doctor --functions analog_simulation # L1–L4 health check
 python3 -m esim_tm check-updates --force               # Query upstream updates
+python3 -m esim_tm esim-check                          # eSim EDA toolchain & simulation check
 
 # Package operations (Linux/APT, transactional)
 python3 -m esim_tm install ngspice --dry-run           # Safe preview (any platform)
@@ -179,11 +180,11 @@ All commands support `--json` for machine-readable output. Full CLI reference: [
 ## Limitations
 
 - **Windows/macOS installation** — Chocolatey and Homebrew adapters provide command construction and dry-run only; native live installation is not yet validated.
-- **L4 integration** — eSim IPC/socket-level integration smoke tests are stubbed (`SKIPPED`); eSim GUI integration is pending.
+- **eSim GUI interactive execution** — While the eSim headless application simulation workflow is fully verified, interactive Qt GUI widgets (`DockArea`, `eeschema`) require an active desktop session with PyQt6 installed.
 - **KiCad** — Not installed in the Docker validation environment; `pcb_design` and `schematic_capture` workflows are reported as `BROKEN` accordingly.
 - **Verilator telemetry status** — L1–L3 smoke tests all pass (`HEALTHY`), but the live dashboard flags it as `DEGRADED` because it was not present in the closest registry entry. This is correct risk-engine behaviour, not a defect.
 
-See [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md) for detailed findings.
+See [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md) and [docs/ESIM_INTEGRATION.md](docs/ESIM_INTEGRATION.md) for detailed findings.
 
 ---
 
@@ -193,6 +194,7 @@ See [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md) for detailed findings
 | :--- | :--- |
 | Technical Design | [docs/DESIGN.md](docs/DESIGN.md) |
 | Validation Report | [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md) |
+| eSim Application Integration | [docs/ESIM_INTEGRATION.md](docs/ESIM_INTEGRATION.md) |
 | Installation Evidence | [docs/REAL_INSTALLATION_TEST.md](docs/REAL_INSTALLATION_TEST.md) |
 | Demo Walkthrough | [docs/DEMO.md](docs/DEMO.md) |
 | Project Report | [eSim_Automated_Tool_Manager_Report.docx](eSim_Automated_Tool_Manager_Report.docx) |

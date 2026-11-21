@@ -975,6 +975,89 @@ def cmd_config(args: argparse.Namespace) -> int:
     return 0 if res.is_valid else 1
 
 
+def cmd_esim_check(args: argparse.Namespace) -> int:
+    """Handle 'esim-check' command: inspect eSim installation, toolchain, and workflow."""
+    from esim_tm.esim_int import (
+        check_gui_capabilities,
+        detect_esim_installation,
+        inspect_esim_toolchain,
+        run_esim_simulation_workflow,
+    )
+
+    custom_path = getattr(args, "esim_path", None)
+    inst = detect_esim_installation(custom_path)
+    toolchain_rep = inspect_esim_toolchain(inst)
+    gui_info = check_gui_capabilities()
+
+    workflow_res = None
+    if getattr(args, "run_workflow", True) and inst.is_valid:
+        proj_name = getattr(args, "project", "RC") or "RC"
+        workflow_res = run_esim_simulation_workflow(inst, project_name=proj_name)
+
+    if args.json:
+        payload = {
+            "installation": inst.to_dict(),
+            "toolchain": toolchain_rep.to_dict(),
+            "gui_capabilities": gui_info,
+            "simulation_workflow": workflow_res.to_dict() if workflow_res else None,
+        }
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+        return 0 if (inst.is_valid and (not workflow_res or workflow_res.success)) else 1
+
+    lines = [
+        "=" * 80,
+        "eSim EDA Suite Application Integration & Toolchain Report",
+        "=" * 80,
+        f"Installed:         {'YES' if inst.is_valid else 'no'}",
+        f"Version:           {inst.version}",
+        f"Install Root:      {inst.root or '-'}",
+        f"Source Directory:  {inst.src_dir or '-'}",
+        f"Examples:          {inst.examples_dir or '-'}",
+        f"Detection Source:  {inst.detection_source}",
+        "-" * 80,
+        "Toolchain Resolution (via eSim CosimConfig & ToolchainCheck):",
+        f"  Ngspice Binary:  {toolchain_rep.resolved_ngspice or '<none>'}",
+        f"  Code-Model Dir:  {toolchain_rep.codemodel_dir or '<none>'}",
+    ]
+
+    if toolchain_rep.flow_status:
+        lines.append("Flow Readiness:")
+        for fl, ok in toolchain_rep.flow_status.items():
+            st = "READY" if ok else "BLOCKED"
+            lines.append(f"  - {fl:<18}: {st}")
+
+    lines.extend([
+        "-" * 80,
+        "GUI & Interactive Capability:",
+        f"  PyQt6 Available: {'YES' if gui_info['pyqt6_available'] else 'no'}",
+        f"  Display Server:  {'YES' if gui_info['display_available'] else 'no (headless)'}",
+        f"  GUI Interactive: {'SUPPORTED' if gui_info['gui_supported'] else 'UNAVAILABLE (Headless session)'}",
+    ])
+    if gui_info.get("reason"):
+        lines.append(f"  Limitation Note: {gui_info['reason']}")
+
+    if workflow_res:
+        lines.extend([
+            "-" * 80,
+            f"eSim Simulation Workflow Verification (Project: {workflow_res.project}):",
+            f"  Status:          {'PASS (Verified)' if workflow_res.success else 'FAIL'}",
+            f"  Workflow Level:  {workflow_res.workflow_level}",
+            f"  Raw File Size:   {workflow_res.raw_file_size} bytes",
+            f"  plot_data_v:     {workflow_res.plot_data_rows} rows extracted",
+            f"  Duration:        {workflow_res.duration_ms:.1f} ms",
+        ])
+        if workflow_res.sample_values:
+            sv = workflow_res.sample_values
+            lines.append(f"  Transient Curve: t0=0s (Vin={sv.get('v_in_0',0)}V, Vout={sv.get('v_out_0',0)}V) -> "
+                         f"t_mid={sv.get('t_mid',0):.3f}s (Vin={sv.get('v_in_mid',0)}V, Vout={sv.get('v_out_mid',0):.3f}V)")
+        if not workflow_res.success and workflow_res.error_message:
+            lines.append(f"  Error:           {workflow_res.error_message}")
+
+    lines.append("=" * 80)
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 0 if (inst.is_valid and (not workflow_res or workflow_res.success)) else 1
+
+
 EPILOG = """Exit codes:
   0  Success / healthy / action completed
   1  Problem found / degraded or broken health / action refused
@@ -1256,6 +1339,31 @@ def build_parser() -> argparse.ArgumentParser:
     config_subs = parser_config.add_subparsers(dest="config_action")
     config_subs.add_parser("validate", parents=[common], help="Validate esim-tm.toml configuration and file paths")
 
+    # esim-check subcommand
+    parser_esim_check = subparsers.add_parser(
+        "esim-check",
+        parents=[common],
+        help="Inspect eSim installation, toolchain configuration, and application workflow",
+    )
+    parser_esim_check.add_argument(
+        "--esim-path",
+        type=str,
+        default=None,
+        help="Custom path to eSim installation root (defaults to auto-detection)",
+    )
+    parser_esim_check.add_argument(
+        "--project",
+        type=str,
+        default="RC",
+        help="eSim example project name to run (default: RC)",
+    )
+    parser_esim_check.add_argument(
+        "--no-workflow",
+        dest="run_workflow",
+        action="store_false",
+        help="Skip running the simulation workflow",
+    )
+
     return parser
 
 
@@ -1302,6 +1410,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_path(args)
         if args.command == "config":
             return cmd_config(args)
+        if args.command == "esim-check":
+            return cmd_esim_check(args)
         parser.print_help()
         return 1
     except Exception as exc:
