@@ -305,6 +305,13 @@ rm -rf reports/demo-dial.html
 rm -rf logs/esim-tm.log
 
 # Verify all unit tests continue to pass with 100% integrity
-pytest
+pytest -v
 ```
-*Expected Result: All 109 unit tests pass.*
+*Expected Result: All 119 unit tests pass.*
+
+---
+
+## Live Package Installation Verification
+
+For documented proof of genuine operating system package installation (APT) on Ubuntu 22.04 with before-and-after package status, executable verification, and SQLite audit records, see:
+- [docs/REAL_INSTALLATION_TEST.md](REAL_INSTALLATION_TEST.md)

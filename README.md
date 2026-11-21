@@ -137,6 +137,7 @@ python3 -m pytest -v
 
 - **Technical Design Document:** [docs/DESIGN.md](docs/DESIGN.md)
 - **Demonstration Walkthrough:** [docs/DEMO.md](docs/DEMO.md)
+- **Live Installation Test Report:** [docs/REAL_INSTALLATION_TEST.md](docs/REAL_INSTALLATION_TEST.md)
 - **Comprehensive Project Report:** [eSim_Automated_Tool_Manager_Report.docx](eSim_Automated_Tool_Manager_Report.docx)
 - **Interactive Web Interface:** [https://esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app)
 - **Video Demonstration:** [YouTube Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s)
