@@ -139,10 +139,10 @@ A 10-task end-to-end validation was performed in a live Ubuntu 22.04 Docker envi
 
 ### Automated Tests
 
-140 tests across 22 modules; **140 passed in Docker (Ubuntu 22.04)**; **137 passed, 3 conditionally skipped** on Windows 11 (requiring Linux binaries). Zero failures reported on either platform.
+141 tests across 22 modules; **141 passed in Docker (Ubuntu 22.04)**; **138 passed, 3 conditionally skipped** on Windows 11 (requiring Linux binaries). Zero failures reported on either platform.
 
 ```bash
-python3 -m pytest -v    # 140 passed in Docker / 137 passed, 3 skipped on Windows
+python3 -m pytest -v    # 141 passed in Docker / 138 passed, 3 skipped on Windows
 ```
 
 ---
