@@ -84,10 +84,10 @@ The same weights simultaneously govern:
 
 ## 4. Verification & Test Metrics
 
-| Environment | Tests Passed | Pass Rate | Execution Time |
+| Environment | Result | Pass Rate | Execution Time |
 | :--- | :---: | :---: | :---: |
-| **Docker (Ubuntu 22.04 LTS)** | **141 / 141** | **100%** | 28.95s |
-| **Windows 11** | **138 / 138** (3 skipped) | **100%** | 21.43s |
+| **Docker (Ubuntu 22.04 LTS)** | **141 passed, 0 failed** | **100%** | 28.95s |
+| **Windows 11** | **138 passed, 3 skipped, 0 failed** | **100% of executed tests** | 21.43s |
 
 - **Zero Test Failures** across all platforms (the 3 skipped tests on Windows require Linux-native binaries: ngspice, ghdl).
 - **10/10 Validation Tasks Passed** in live Docker environment, including real Ngspice 36 installation, GHDL 1.0 setup, and simulated failure rollback (see [`docs/05_VALIDATION_REPORT.md`](docs/05_VALIDATION_REPORT.md)).
@@ -100,7 +100,8 @@ python3 -m pytest -v
 
 ## 5. Quick Start
 
-**Prerequisites:** Python 3.10+ (Standard Library only; zero external packages required).
+**Runtime prerequisites:** Python 3.10+ (standard library only; no external runtime dependencies).
+**Testing prerequisite:** pytest.
 
 ```bash
 git clone https://github.com/djain28006/fossee_eSim_automation5.git
