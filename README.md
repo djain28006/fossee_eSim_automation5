@@ -4,7 +4,7 @@ An automated management layer for discovering, verifying, diagnosing, and safely
 
 | Item | Details |
 | :--- | :--- |
-| **Task** | eSim Semester Long Internship — Autumn 2026, Task 5: Automated Tool Manager |
+| **Task** | eSim Winter Internship 2026 — Task 5: Automated Tool Manager |
 | **Candidate** | Danish Sanjay Jain (`danishsjain@gmail.com`) |
 | **Date** | 22/11/2026 |
 | **Repository Visibility** | Private (Collaborator access granted to `Eyantra698Sumanto` and `OfficialVarad`) |
