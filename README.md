@@ -16,7 +16,7 @@ An automated management layer for discovering, verifying, diagnosing, and safely
 | # | Resource | Link | Description |
 | :-: | :--- | :--- | :--- |
 | 1 | **GitHub Repository** | [djain28006/fossee_eSim_automation5](https://github.com/djain28006/fossee_eSim_automation5) | Source repository (Private) |
-| 2 | **Project Report (DOCX)** | [`eSim_Automated_Tool_Manager_Report.docx`](eSim_Automated_Tool_Manager_Report.docx) | Full screening project report document |
+| 2 | **Project Report (PDF / DOCX)** | [Google Drive (View Online)](https://drive.google.com/file/d/1XlsupbYVddKHMQWd_a0qakSPw9LTBlbJ/view?usp=sharing) · [`docs/eSim_Automated_Tool_Manager_Report.pdf`](docs/eSim_Automated_Tool_Manager_Report.pdf) · [`eSim_Automated_Tool_Manager_Report.docx`](eSim_Automated_Tool_Manager_Report.docx) | Full screening project report document (22 pages) |
 | 3 | **Presentation (PPT)** | [`docs/presentation.pptx`](docs/presentation.pptx) · [Google Slides](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) | Final project slide deck |
 | 4 | **YouTube Demo** | [YouTube Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) | End-to-end video walkthrough |
 | 5 | **Live Dashboard** | [esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app) | Live deployed telemetry dashboard |
