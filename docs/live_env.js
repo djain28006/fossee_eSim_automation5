@@ -13,7 +13,7 @@ window.__LIVE_ESIM_ENV__ = {
       "l1": "PASS",
       "l2": "PASS",
       "l3": "PASS",
-      "l4": "SKIPPED",
+      "l4": "PASS",
       "risk": "LOW (0.00)"
     },
     "kicad": {
