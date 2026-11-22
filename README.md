@@ -97,21 +97,7 @@ python3 -m pytest -v
 
 ---
 
-## 5. eSim Integration & Waveform Verification
-
-`esim-tm` deeply integrates with genuine eSim EDA suite internals (`/opt/eSim-master/eSim-master`):
-
-- **Headless Application Integration (L4):** Resolves toolchains via eSim's `maker.CosimConfig`, executes `Examples/RC` using eSim's exact `NgspiceWidget` argument contract (`ngspice -b -r RC.raw RC.cir.out`), and validates binary `RC.raw` (2706 bytes) and tabulated transient curve data (`plot_data_v.txt`).
-- **Real Interactive GUI Execution:** Launched the actual eSim PyQt6 desktop application inside Docker with an Xvfb virtual display (`DISPLAY=:99`), opened the RC project, triggered simulation through the GUI menu action (`app_view.ngspice.trigger()`), received the Qt `simulationEndSignal` (exit code 0 in 9.13s), and rendered waveform plots in eSim's `DockArea`.
-
-![RC Circuit Waveform Rendered in eSim GUI](docs/esim_gui_waveform.png)
-*Figure 2: Actual RC circuit transient waveform ($0\text{V} \to 5\text{V} \to 0\text{V}$) rendered by matplotlib inside eSim's DockArea during automated GUI verification.*
-
-*Full desktop ([`docs/esim_gui_desktop.png`](docs/esim_gui_desktop.png)) and application window ([`docs/esim_gui_window.png`](docs/esim_gui_window.png)) screenshots: see [`docs/ESIM_INTEGRATION.md`](docs/ESIM_INTEGRATION.md).*
-
----
-
-## 6. Quick Start
+## 5. Quick Start
 
 **Prerequisites:** Python 3.10+ (Standard Library only; zero external packages required).
 
@@ -140,7 +126,7 @@ python3 -m esim_tm ui --no-browser                      # Generate live dashboar
 
 ---
 
-## 7. Important Limitations
+## 6. Important Limitations
 
 - **Cross-Platform Package Execution:** Live package installation and rollback are fully validated on Linux (APT). Windows (Chocolatey) and macOS (Homebrew) adapters provide command generation, parameter validation, and dry-run preview.
 - **KiCad Environment Availability:** KiCad was intentionally omitted in the minimal Docker validation container; `pcb_design` and `schematic_capture` workflows correctly report `BROKEN`, confirming that the diagnostic engine accurately detects missing mandatory tools.
