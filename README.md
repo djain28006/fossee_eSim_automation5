@@ -16,19 +16,29 @@ An automated management layer for discovering, verifying, diagnosing, and safely
 | # | Resource | Link | Description |
 | :-: | :--- | :--- | :--- |
 | 1 | **GitHub Repository** | [djain28006/fossee_eSim_automation5](https://github.com/djain28006/fossee_eSim_automation5) | Source repository (Private) |
-| 2 | **Presentation (PPT)** | [`docs/presentation.pptx`](docs/presentation.pptx) · [Google Slides](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) | Final project slide deck |
-| 3 | **YouTube Demo** | [YouTube Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) | End-to-end video walkthrough |
-| 4 | **Live Dashboard** | [esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app) | Live deployed telemetry dashboard |
-| 5 | **System Design** | [`docs/DESIGN.md`](docs/DESIGN.md) | Technical architecture & module breakdown |
-| 6 | **Execution Guide** | [`docs/DEMO.md`](docs/DEMO.md) | Reproduction guide & CLI reference |
-| 7 | **Validation Report** | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md) | 10/10 live validation task evidence |
-| 8 | **eSim Integration Evidence** | [`docs/ESIM_INTEGRATION.md`](docs/ESIM_INTEGRATION.md) | Headless & real GUI simulation evidence |
+| 2 | **Project Report (DOCX)** | [`eSim_Automated_Tool_Manager_Report.docx`](eSim_Automated_Tool_Manager_Report.docx) | Full screening project report document |
+| 3 | **Presentation (PPT)** | [`docs/presentation.pptx`](docs/presentation.pptx) · [Google Slides](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) | Final project slide deck |
+| 4 | **YouTube Demo** | [YouTube Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) | End-to-end video walkthrough |
+| 5 | **Live Dashboard** | [esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app) | Live deployed telemetry dashboard |
+| 6 | **System Design** | [`docs/DESIGN.md`](docs/DESIGN.md) | Technical architecture & module breakdown |
+| 7 | **Execution Guide** | [`docs/DEMO.md`](docs/DEMO.md) | Reproduction guide & CLI reference |
+| 8 | **Validation Report** | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md) | 10/10 live validation task evidence |
+| 9 | **eSim Integration Evidence** | [`docs/ESIM_INTEGRATION.md`](docs/ESIM_INTEGRATION.md) | Headless & real GUI simulation evidence |
 
 ---
 
-## 1. Core USP: Function-Centric Weighting
+## 1. Core Innovation: Function-Centric Weighting
 
 Traditional package managers apply a uniform pass/fail metric. In contrast, `esim-tm` weights each tool by its operational necessity for the user's active eSim workflow (`config/functions.toml`):
+
+| Workflow | Most Important Dependency | Relative Weight | Operational Role |
+| :--- | :--- | :---: | :--- |
+| **Analog simulation** | Ngspice | **0.50** | Transient, AC & DC circuit solver |
+| **Digital simulation** | GHDL | **0.40** | VHDL simulation & analysis |
+| **Schematic capture** | KiCad (`eeschema`) | **0.70** | Schematic diagram & netlist generator |
+| **PCB design** | KiCad (`pcbnew`) | **0.90** | Board layout & routing engine |
+
+### Complete Weight Matrix
 
 | Workflow | Ngspice | KiCad | GHDL | Verilator | Python |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -45,13 +55,16 @@ The same weights simultaneously govern:
 
 ---
 
-## 2. Key Features
+## 2. Key Features & Architecture
 
 - **Automated Tool Discovery:** Deterministic discovery chain across system PATH, standard directories, package managers, and Windows Registry.
 - **Progressive Health Diagnostics (L1–L4):** L1 Presence $\to$ L2 Version check $\to$ L3 Standalone functional simulation $\to$ L4 Genuine eSim project execution.
 - **Transaction-Safe Package Operations:** State-machine lifecycle (**Snapshot $\to$ Apply $\to$ Verify $\to$ Commit / Rollback**) with automatic restore if verification fails.
 - **Configuration & PATH Management:** Safe PATH editing with OS-critical directory protection, duplicate prevention, and user override validation (`esim-tm.toml`).
 - **Telemetry Dashboard & Visual Dial:** Self-contained live HTML dashboard (`docs/index.html` via `docs/live_env.js`) and SVG diagnostic gear dials.
+
+[![eSim-TM System Architecture](docs/architecture.png)](docs/DESIGN.md)
+*Figure 1: High-level system architecture — click to open full technical design in [`docs/DESIGN.md`](docs/DESIGN.md).*
 
 ---
 
@@ -68,7 +81,37 @@ The same weights simultaneously govern:
 
 ---
 
-## 4. Quick Start
+## 4. Verification & Test Metrics
+
+| Environment | Tests Passed | Pass Rate | Execution Time |
+| :--- | :---: | :---: | :---: |
+| **Docker (Ubuntu 22.04 LTS)** | **141 / 141** | **100%** | 28.95s |
+| **Windows 11** | **138 / 138** (3 skipped) | **100%** | 21.43s |
+
+- **Zero Test Failures** across all platforms (the 3 skipped tests on Windows require Linux-native binaries: ngspice, ghdl).
+- **10/10 Validation Tasks Passed** in live Docker environment, including real Ngspice 36 installation, GHDL 1.0 setup, and simulated failure rollback (see [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md)).
+
+```bash
+python3 -m pytest -v
+```
+
+---
+
+## 5. eSim Integration & Waveform Verification
+
+`esim-tm` deeply integrates with genuine eSim EDA suite internals (`/opt/eSim-master/eSim-master`):
+
+- **Headless Application Integration (L4):** Resolves toolchains via eSim's `maker.CosimConfig`, executes `Examples/RC` using eSim's exact `NgspiceWidget` argument contract (`ngspice -b -r RC.raw RC.cir.out`), and validates binary `RC.raw` (2706 bytes) and tabulated transient curve data (`plot_data_v.txt`).
+- **Real Interactive GUI Execution:** Launched the actual eSim PyQt6 desktop application inside Docker with an Xvfb virtual display (`DISPLAY=:99`), opened the RC project, triggered simulation through the GUI menu action (`app_view.ngspice.trigger()`), received the Qt `simulationEndSignal` (exit code 0 in 9.13s), and rendered waveform plots in eSim's `DockArea`.
+
+![RC Circuit Waveform Rendered in eSim GUI](docs/esim_gui_waveform.png)
+*Figure 2: Actual RC circuit transient waveform ($0\text{V} \to 5\text{V} \to 0\text{V}$) rendered by matplotlib inside eSim's DockArea during automated GUI verification.*
+
+*Full desktop ([`docs/esim_gui_desktop.png`](docs/esim_gui_desktop.png)) and application window ([`docs/esim_gui_window.png`](docs/esim_gui_window.png)) screenshots: see [`docs/ESIM_INTEGRATION.md`](docs/ESIM_INTEGRATION.md).*
+
+---
+
+## 6. Quick Start
 
 **Prerequisites:** Python 3.10+ (Standard Library only; zero external packages required).
 
@@ -94,35 +137,6 @@ python3 -m esim_tm ui --no-browser                      # Generate live dashboar
 ```
 
 *All commands support `--json` for CI/CD integration. Detailed reference: [`docs/DEMO.md`](docs/DEMO.md).*
-
----
-
-## 5. Testing & Verification
-
-- **Automated Test Suite:** **141 tests** across 22 modules covering discovery, fingerprinting, registry matching, health diagnostics, smoke L1–L4, transactions, adapters, PATH management, and CLI.
-  - **Docker (Ubuntu 22.04):** `141 passed in 28.95s` (100% pass rate).
-  - **Windows 11:** `138 passed, 3 skipped in 21.43s` (3 skipped tests require Linux-native binaries: ngspice, ghdl).
-  - **Zero failures** across all platforms.
-- **End-to-End Validation:** 10 out of 10 validation tasks passed in live Docker environment (see [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md)).
-
-```bash
-python3 -m pytest -v
-```
-
----
-
-## 6. eSim Integration Summary
-
-`esim-tm` integrates directly with genuine eSim EDA suite internals (`/opt/eSim-master/eSim-master` or standard installation paths):
-
-- **Headless Application Integration (L4):** Resolves toolchains via eSim's `maker.CosimConfig`, runs `Examples/RC` using eSim's exact `NgspiceWidget` argument contract (`ngspice -b -r RC.raw RC.cir.out`), and validates binary `RC.raw` (2706 bytes) and tabulated transient curve data (`plot_data_v.txt`).
-- **Real Interactive GUI Execution:** Launched the actual eSim PyQt6 desktop application inside Docker with an Xvfb virtual display (`DISPLAY=:99`), opened the RC project, triggered simulation through the GUI menu action (`app_view.ngspice.trigger()`), received the Qt `simulationEndSignal` (exit code 0 in 9.13s), and rendered waveform plots in eSim's `DockArea`.
-- **Screenshot Evidence:**
-  - Full Virtual Desktop: [`docs/esim_gui_desktop.png`](docs/esim_gui_desktop.png) (144 KB)
-  - eSim Application Window: [`docs/esim_gui_window.png`](docs/esim_gui_window.png) (138 KB)
-  - RC Waveform Plotting Dock: [`docs/esim_gui_waveform.png`](docs/esim_gui_waveform.png) (54 KB)
-
-*Complete technical breakdown: see [`docs/ESIM_INTEGRATION.md`](docs/ESIM_INTEGRATION.md).*
 
 ---
 

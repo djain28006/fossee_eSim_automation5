@@ -20,5 +20,6 @@ esim-tm.toml
 # Reports and office docs
 reports/
 *.docx
+!eSim_Automated_Tool_Manager_Report.docx
 ~$*.docx
 
