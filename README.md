@@ -16,14 +16,15 @@ An automated management layer for discovering, verifying, diagnosing, and safely
 | # | Resource | Link | Description |
 | :-: | :--- | :--- | :--- |
 | 1 | **GitHub Repository** | [djain28006/fossee_eSim_automation5](https://github.com/djain28006/fossee_eSim_automation5) | Source repository (Private) |
-| 2 | **Project Report (PDF / DOCX)** | [Google Drive (View Online)](https://drive.google.com/file/d/1XlsupbYVddKHMQWd_a0qakSPw9LTBlbJ/view?usp=sharing) · [`docs/eSim_Automated_Tool_Manager_Report.pdf`](docs/eSim_Automated_Tool_Manager_Report.pdf) · [`eSim_Automated_Tool_Manager_Report.docx`](eSim_Automated_Tool_Manager_Report.docx) | Full screening project report document (22 pages) |
-| 3 | **Presentation (PPT)** | [`docs/presentation.pptx`](docs/presentation.pptx) · [Google Slides](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) | Final project slide deck |
+| 2 | **Project Report (PDF / DOCX)** | [Google Drive (View Online)](https://drive.google.com/file/d/1XlsupbYVddKHMQWd_a0qakSPw9LTBlbJ/view?usp=sharing) · [`docs/01_Project_Report.pdf`](docs/01_Project_Report.pdf) · [`docs/01_Project_Report.docx`](docs/01_Project_Report.docx) | Full screening project report document (22 pages) |
+| 3 | **Presentation (PPT)** | [`docs/02_Project_Presentation.pptx`](docs/02_Project_Presentation.pptx) · [Google Slides](https://docs.google.com/presentation/d/1yz8xGxSr3PHc1vScEnNGRwxCN_9jwufEpc8bFM8GLMg/edit?usp=sharing) | Final project slide deck |
 | 4 | **YouTube Demo** | [YouTube Walkthrough](https://www.youtube.com/watch?v=ctShBDFEvfY&t=120s) | End-to-end video walkthrough |
 | 5 | **Live Dashboard** | [esimfosseedjain.vercel.app](https://esimfosseedjain.vercel.app) | Live deployed telemetry dashboard |
-| 6 | **System Design** | [`docs/DESIGN.md`](docs/DESIGN.md) | Technical architecture & module breakdown |
-| 7 | **Execution Guide** | [`docs/DEMO.md`](docs/DEMO.md) | Reproduction guide & CLI reference |
-| 8 | **Validation Report** | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md) | 10/10 live validation task evidence |
-| 9 | **eSim Integration Evidence** | [`docs/ESIM_INTEGRATION.md`](docs/ESIM_INTEGRATION.md) | Headless & real GUI simulation evidence |
+| 6 | **System Design** | [`docs/03_DESIGN.md`](docs/03_DESIGN.md) | Technical architecture & module breakdown |
+| 7 | **Execution Guide** | [`docs/04_DEMO.md`](docs/04_DEMO.md) | Reproduction guide & CLI reference |
+| 8 | **Validation Report** | [`docs/05_VALIDATION_REPORT.md`](docs/05_VALIDATION_REPORT.md) | 10/10 live validation task evidence |
+| 9 | **eSim Integration Evidence** | [`docs/06_ESIM_INTEGRATION.md`](docs/06_ESIM_INTEGRATION.md) | Headless & real GUI simulation evidence |
+| 10 | **Live Installation Test** | [docs/07_REAL_INSTALLATION_TEST.md](docs/07_REAL_INSTALLATION_TEST.md) | Genuine Linux APT installation & verification logs |
 
 ---
 
@@ -63,8 +64,8 @@ The same weights simultaneously govern:
 - **Configuration & PATH Management:** Safe PATH editing with OS-critical directory protection, duplicate prevention, and user override validation (`esim-tm.toml`).
 - **Telemetry Dashboard & Visual Dial:** Self-contained live HTML dashboard (`docs/index.html` via `docs/live_env.js`) and SVG diagnostic gear dials.
 
-[![eSim-TM System Architecture](docs/architecture.png)](docs/DESIGN.md)
-*Figure 1: High-level system architecture — click to open full technical design in [`docs/DESIGN.md`](docs/DESIGN.md).*
+[![eSim-TM System Architecture](docs/architecture.png)](docs/03_DESIGN.md)
+*Figure 1: High-level system architecture — click to open full technical design in [`docs/03_DESIGN.md`](docs/03_DESIGN.md).*
 
 ---
 
@@ -89,7 +90,7 @@ The same weights simultaneously govern:
 | **Windows 11** | **138 / 138** (3 skipped) | **100%** | 21.43s |
 
 - **Zero Test Failures** across all platforms (the 3 skipped tests on Windows require Linux-native binaries: ngspice, ghdl).
-- **10/10 Validation Tasks Passed** in live Docker environment, including real Ngspice 36 installation, GHDL 1.0 setup, and simulated failure rollback (see [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md)).
+- **10/10 Validation Tasks Passed** in live Docker environment, including real Ngspice 36 installation, GHDL 1.0 setup, and simulated failure rollback (see [`docs/05_VALIDATION_REPORT.md`](docs/05_VALIDATION_REPORT.md)).
 
 ```bash
 python3 -m pytest -v
@@ -122,7 +123,7 @@ python3 -m esim_tm history --limit 10                   # SQLite audit trail
 python3 -m esim_tm ui --no-browser                      # Generate live dashboard
 ```
 
-*All commands support `--json` for CI/CD integration. Detailed reference: [`docs/DEMO.md`](docs/DEMO.md).*
+*All commands support `--json` for CI/CD integration. Detailed reference: [`docs/04_DEMO.md`](docs/04_DEMO.md).*
 
 ---
 

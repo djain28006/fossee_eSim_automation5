@@ -333,4 +333,4 @@ pytest -v
 ## Live Package Installation Verification
 
 For documented proof of genuine operating system package installation (APT) on Ubuntu 22.04 with before-and-after package status, executable verification, and SQLite audit records, see:
-- [docs/REAL_INSTALLATION_TEST.md](REAL_INSTALLATION_TEST.md)
+- [docs/07_REAL_INSTALLATION_TEST.md](07_REAL_INSTALLATION_TEST.md)
